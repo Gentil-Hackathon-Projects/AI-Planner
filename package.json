@@ -2,6 +2,7 @@
   "name": "ai-planner",
   "private": true,
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "concurrently -n convex,vite -c blue,green \"convex dev\" \"vite\"",
