@@ -40,14 +40,18 @@ function createClient() {
   return new BedrockRuntimeClient(config);
 }
 
-function systemPrompt(locale, snapshot, utterance) {
+function systemPrompt(locale, snapshot, utterance, taste) {
   return [{
     text: [
       'You edit a live floor plan by returning compact JSON only. No markdown.',
+      'The user may dictate taste or emotion: likes, dislikes, frustration, “I don’t like this design”, “I don’t like a square house”. Treat that as a real instruction. Acknowledge the feeling in reply, remember it, and change the plan.',
+      'If they dislike a square house, replace the plan with an L-shaped home and a balcony. If they dislike a furniture piece, remove or replace it. If they dislike the design, restyle floors and furniture.',
+      'JSON must include reply, mood (reject|frustrated|delight|neutral), and ops or plan.',
       'Read the spatial analysis carefully: never place rooms on crowded sides or overlapping existing rooms. Prefer empty corners/voids inside the house bounds or the least-crowded side.',
       'Use catalog types only. Prefer a full compact plan when the canvas is blank or the user asks to create a home.',
       'Otherwise return ops that change the current compact plan. For {"op":"room","kind":...}, you may omit x,y so the spatial engine places it in the best empty corner, or use exact coordinates from emptyVoids.',
       ragPrompt(utterance, locale),
+      `Remembered taste: ${JSON.stringify(taste || { likes: [], dislikes: [] })}.`,
       `Spatial analysis:\n${formatSpatialPromptSummary(snapshot)}`,
       `Current compact plan: ${JSON.stringify(exportCompactPlan(snapshot))}.`,
       `Room sizes, areas, measures and catalog: ${JSON.stringify(inspectPlan(snapshot))}.`,
@@ -90,7 +94,7 @@ function extractCompletedOps(rawText) {
   return ops;
 }
 
-export async function runBedrockAi({ utterance, locale, project, history = [], loadLayout, onProgress }) {
+export async function runBedrockAi({ utterance, locale, project, history = [], taste, loadLayout, onProgress }) {
   const status = bedrockStatus();
   const client = createClient();
   const messages = [];
@@ -103,7 +107,7 @@ export async function runBedrockAi({ utterance, locale, project, history = [], l
 
   const response = await client.send(new ConverseStreamCommand({
     modelId: status.modelId,
-    system: systemPrompt(locale, project, utterance),
+    system: systemPrompt(locale, project, utterance, taste),
     messages,
     inferenceConfig: { maxTokens: MAX_TOKENS },
   }));
@@ -152,7 +156,7 @@ export async function runBedrockAi({ utterance, locale, project, history = [], l
 
   const allFailed = applied && applied.notes?.length > 0 && applied.notes.every(note => note?.ok === false);
   if (!applied || allFailed) {
-    const local = planLocally(utterance, project, { loadLayout, locale });
+    const local = planLocally(utterance, project, { loadLayout, locale, taste });
     onProgress?.({ type: 'progress', project: local.project, clientActions: local.clientActions || [] });
     const fallbackReply = allFailed ? local.reply : (trimmedText || local.reply);
     return { ...local, reply: fallbackReply, source: 'bedrock', modelId: status.modelId };
@@ -170,6 +174,8 @@ export async function runBedrockAi({ utterance, locale, project, history = [], l
     project: applied.project,
     clientActions: applied.clientActions || [],
     actions: applied.notes || [],
+    mood: payload?.mood || '',
+    taste: taste || null,
     source: 'bedrock',
     modelId: status.modelId,
   };

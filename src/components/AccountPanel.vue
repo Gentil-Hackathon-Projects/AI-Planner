@@ -18,6 +18,18 @@
       <template v-else-if="authState.isAuthenticated">
         <p class="account-email">{{ authState.email || t('ui.account.signed.in') }}</p>
         <button type="button" class="btn" :disabled="busy" @click="copyShare">{{ t('ui.account.share') }}</button>
+        <form class="account-form" @submit.prevent="submitPassword">
+          <p class="cloud-title">{{ t('ui.auth.change') }}</p>
+          <label>
+            {{ t('ui.auth.current') }}
+            <input v-model="currentPassword" type="password" autocomplete="current-password" required />
+          </label>
+          <label>
+            {{ t('ui.auth.reset.new') }}
+            <input v-model="newPassword" type="password" autocomplete="new-password" minlength="10" required />
+          </label>
+          <button type="submit" class="btn" :disabled="busy">{{ t('ui.auth.change') }}</button>
+        </form>
         <div class="cloud-apps">
           <p class="cloud-title">{{ t('ui.cloud.title') }}</p>
           <div v-for="app in CLOUD_APPS" :key="app.toolkit" class="cloud-row">
@@ -40,25 +52,9 @@
         </div>
         <button type="button" class="btn" :disabled="busy" @click="logout">{{ t('ui.account.sign.out') }}</button>
       </template>
-      <form v-else class="account-form" @submit.prevent="submit">
-        <label>
-          {{ t('ui.account.email') }}
-          <input v-model.trim="email" type="email" autocomplete="username" required />
-        </label>
-        <label>
-          {{ t('ui.account.password') }}
-          <input v-model="password" type="password" :autocomplete="mode === 'signUp' ? 'new-password' : 'current-password'" minlength="10" required />
-        </label>
-        <p v-if="authState.error || localError" class="account-error" role="alert">{{ authState.error || localError }}</p>
-        <button type="submit" class="btn" :disabled="busy">
-          {{ mode === 'signUp' ? t('ui.account.sign.up') : t('ui.account.sign.in') }}
-        </button>
-        <button type="button" class="btn" @click="mode = mode === 'signUp' ? 'signIn' : 'signUp'">
-          {{ mode === 'signUp' ? t('ui.account.sign.in') : t('ui.account.sign.up') }}
-        </button>
-      </form>
+      <p v-else>{{ t('ui.auth.need.account') }}</p>
       <p v-if="message" class="account-message" role="status">{{ message }}</p>
-      <p v-if="localError && authState.isAuthenticated" class="account-error" role="alert">{{ localError }}</p>
+      <p v-if="localError" class="account-error" role="alert">{{ localError }}</p>
     </div>
   </div>
 </template>
@@ -66,18 +62,17 @@
 <script setup>
 import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { t } from '../i18n/index.js';
-import { authState, convexEnabled, shareTokenFromUrl, signInWithEmail, signOut, signUpWithEmail } from '../convex/client.js';
+import { authState, changePassword, convexEnabled, shareTokenFromUrl, signOut } from '../convex/client.js';
 import { createShareLink } from '../services/cloudSync.js';
 import { CLOUD_APPS, connectCloudApp, disconnectCloudApp, friendlyCloudError, subscribeCloudConnections } from '../services/composioCloud.js';
 import AppIcon from './AppIcon.vue';
 
 const open = ref(false);
-const mode = ref('signIn');
-const email = ref('');
-const password = ref('');
 const busy = ref(false);
 const message = ref('');
 const localError = ref('');
+const currentPassword = ref('');
+const newPassword = ref('');
 const connections = ref([]);
 const shareMode = Boolean(shareTokenFromUrl());
 let stopConnections = () => {};
@@ -97,15 +92,15 @@ function watchConnections() {
   });
 }
 
-async function submit() {
+async function submitPassword() {
   busy.value = true;
   localError.value = '';
   message.value = '';
   try {
-    if (mode.value === 'signUp') await signUpWithEmail(email.value, password.value);
-    else await signInWithEmail(email.value, password.value);
-    password.value = '';
-    open.value = false;
+    await changePassword(currentPassword.value, newPassword.value);
+    currentPassword.value = '';
+    newPassword.value = '';
+    message.value = t('ui.auth.changed');
   } catch (error) {
     localError.value = error.message || t('ui.account.error');
   } finally {
@@ -119,6 +114,7 @@ async function logout() {
     await signOut();
     connections.value = [];
     open.value = false;
+    window.location.assign('/');
   } finally {
     busy.value = false;
   }

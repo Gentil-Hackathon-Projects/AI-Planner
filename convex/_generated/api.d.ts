@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as cloudExport from "../cloudExport.js";
 import type * as composio from "../composio.js";
 import type * as lib from "../lib.js";
+import type * as passwordReset from "../passwordReset.js";
 import type * as projects from "../projects.js";
 import type * as users from "../users.js";
 import type * as versions from "../versions.js";
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   cloudExport: typeof cloudExport;
   composio: typeof composio;
   lib: typeof lib;
+  passwordReset: typeof passwordReset;
   projects: typeof projects;
   users: typeof users;
   versions: typeof versions;

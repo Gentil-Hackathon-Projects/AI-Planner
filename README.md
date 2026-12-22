@@ -2,7 +2,7 @@
 
 Browser floor planner for [Build Break](https://buildbreak.sh). Draw a home in 2D, walk it in 3D, and change the live plan by voice. Signed-in projects, design versions, and voice history stay on Convex. A share link opens the plan read-only.
 
-The editor works without an account. AWS Bedrock and Composio are optional: without them, a local planner still applies simple voice commands, and the plan stays in the browser.
+The homepage requires a Convex account. AWS Bedrock and Composio are optional: without them, a local planner still applies simple voice commands. A `?share=` link still opens a plan read-only.
 
 ## Try it
 
@@ -27,11 +27,11 @@ npm run dev
 
 Then:
 
-1. Pick a layout, or start from a blank plan.
+1. Create an account or sign in, then pick a layout or start from a blank plan.
 2. Draw walls, place doors and windows, and drop furniture on the plan.
 3. Switch to 3D, then walk the rooms (WASD, mouse look, `E` opens doors).
 4. Tap the microphone and say something like “add a toilet” or “furnish the living room”. You can also type the same instruction.
-5. Create an account to save the plan, keep versions, and copy a `?share=` link.
+5. Save versions and copy a `?share=` link from the account panel. Use “Forgot password” on the sign-in screen if you need a reset.
 
 ## What you can do
 
@@ -39,7 +39,7 @@ Then:
 - See the same plan in Three.js, change materials and lighting, and walk through it.
 - Dictate or type changes. The browser records speech, Whisper transcribes it, and the planner updates the open plan.
 - Hear a short spoken reply in the current interface language.
-- Sign in with email and password through Convex Auth. The latest plan syncs to Convex; IndexedDB remains the offline cache.
+- Sign in, create an account, change a password, or reset a forgotten password through Convex Auth. The homepage stays closed until you are signed in. The latest plan syncs to Convex; IndexedDB remains the offline cache.
 - Save and restore design versions, and keep the recent voice transcript with the project.
 - Share a read-only link. Visitors can look, not edit.
 - Export a PNG, a construction drawing, or the project JSON locally.

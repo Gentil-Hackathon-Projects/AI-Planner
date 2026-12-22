@@ -250,3 +250,68 @@ test('spatial planner places a bedroom in an empty corner void instead of crowde
   assert.ok(Math.min(...xs) >= 4000, `expected empty right corner, got x=${Math.min(...xs)}`);
   assert.ok(Math.min(...ys) >= 3500, `expected empty bottom corner, got y=${Math.min(...ys)}`);
 });
+
+test('dictated dislike of a sofa removes it instead of adding one', () => {
+  const project = sample();
+  const before = project.furniture.filter(item => item.type === 'sofa' || item.type === 'cornersofa').length;
+  assert.ok(before > 0);
+  const result = planLocally('je n\'aime pas le canapé', project, { loadLayout, locale: 'fr' });
+  assert.equal(result.mood, 'reject');
+  assert.equal(result.project.furniture.some(item => item.type === 'sofa'), false);
+  assert.ok(result.taste.dislikes.includes('furn:sofa'));
+});
+
+test('dictated dislike of a square house rebuilds an L-shaped plan', () => {
+  const result = planLocally('je n\'aime pas une maison carrée', sample(), { loadLayout, locale: 'fr' });
+  assert.equal(result.mood, 'reject');
+  assert.ok(result.project.architecture.rooms.some(room => room.id === 'balcony' || /balcon/i.test(room.name)));
+  assert.ok(result.taste.dislikes.includes('square'));
+  const xs = result.project.architecture.rooms.flatMap(room => room.poly.map(p => p[0]));
+  const ys = result.project.architecture.rooms.flatMap(room => room.poly.map(p => p[1]));
+  const ratio = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))
+    / Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  assert.ok(ratio > 1.15 || result.project.architecture.rooms.length >= 6);
+  const boxes = result.project.architecture.rooms.map(room => {
+    const rx = room.poly.map(p => p[0]);
+    const ry = room.poly.map(p => p[1]);
+    return { id: room.id, x0: Math.min(...rx), y0: Math.min(...ry), x1: Math.max(...rx), y1: Math.max(...ry) };
+  });
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      const overlap = a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+      assert.equal(overlap, false, `${a.id} overlaps ${b.id}`);
+    }
+  }
+  assert.equal(result.project.architecture.rooms.filter(room => /^(master|bed\d+)$/.test(room.id)).length, 1);
+  for (const room of result.project.architecture.rooms) {
+    const xs = room.poly.map(point => point[0]);
+    const ys = room.poly.map(point => point[1]);
+    const width = Math.max(...xs) - Math.min(...xs);
+    if (/^(master|bed\d+)$/.test(room.id)) assert.ok(width >= 3000, `${room.id} is only ${width} mm wide`);
+  }
+});
+
+test('dictated dislike of the current design restyles the plan', () => {
+  const project = sample();
+  const before = JSON.stringify(project.rooms);
+  const result = planLocally('je n\'aime pas ce design', project, { loadLayout, locale: 'fr' });
+  assert.equal(result.mood, 'reject');
+  assert.notEqual(JSON.stringify(result.project.rooms), before);
+  assert.match(result.reply, /n'aimez pas|corrige|style|carré/i);
+});
+
+test('ordinary furniture commands still work after taste parsing', () => {
+  const project = sample();
+  const before = project.furniture.filter(item => item.type === 'toilet').length;
+  const result = planLocally('ajoute une toilette', project, { loadLayout, locale: 'fr' });
+  assert.equal(result.project.furniture.filter(item => item.type === 'toilet').length, before + 1);
+  assert.equal(result.mood, undefined);
+});
+
+test('a liked furniture command is not treated as taste', () => {
+  const result = planLocally('ajoute un beau canapé', sample(), { loadLayout, locale: 'fr' });
+  assert.ok(result.project.furniture.some(item => item.type === 'sofa'));
+  assert.notEqual(result.mood, 'delight');
+});

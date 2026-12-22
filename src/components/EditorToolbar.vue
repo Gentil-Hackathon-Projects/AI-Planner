@@ -126,6 +126,12 @@
     <button type="button" class="btn studio-rail-lg danger" id="deleteSel" disabled :data-tip="$t('ui.keyboard.delete.description')" :title="$t('ui.keyboard.delete.description')" :aria-label="$t('ui.keyboard.delete.description')">
       <AppIcon name="trash" :size="22" />
     </button>
+    <button type="button" class="btn studio-rail-lg" id="dupSel" disabled :data-tip="$t('ui.keyboard.copy.description')" :title="$t('ui.keyboard.copy.description') + ' (Ctrl+D)'" :aria-label="$t('ui.keyboard.copy.description')">
+      <AppIcon name="copy" :size="20" />
+    </button>
+    <button type="button" class="btn studio-rail-lg" id="catalogToggle" :data-tip="$t('ui.catalog.open')" :title="$t('ui.catalog.open')" :aria-label="$t('ui.catalog.open')" @click.stop="toggleCatalog">
+      <AppIcon name="armchair" :size="20" />
+    </button>
 
     <div class="studio-rail-sep"></div>
 
@@ -231,6 +237,10 @@ async function saveCloud(provider) {
   } finally {
     cloudBusy.value = false;
   }
+}
+function toggleCatalog() {
+  closeMenus();
+  window.dispatchEvent(new CustomEvent('floorplan:toggle-catalog'));
 }
 function openHelp() {
   closeMenus();

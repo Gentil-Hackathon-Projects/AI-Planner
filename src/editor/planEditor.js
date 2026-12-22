@@ -1712,6 +1712,8 @@ function renderPanel(){
   renderFab();
   const del = $('#deleteSel');
   if (del) del.disabled = !ui.sel;
+  const dup = $('#dupSel');
+  if (dup) dup.disabled = ui.sel?.kind !== 'furn';
 }
 
 // 底部浮動工具條：觸屏沒有鍵盤，旋轉 / 複製 / 刪除都放在這裡
@@ -1832,7 +1834,9 @@ function deleteSel(){
       state.demolished=state.demolished.filter(id=>+id.slice(1)!==selected.index).map(id=>'w'+(+id.slice(1)>selected.index?+id.slice(1)-1:+id.slice(1)));
     }
     if(selected.kind==='room'){
-      ROOMS.splice(ROOMS.findIndex(r=>r.id===selected.id),1);delete state.rooms[selected.id];
+      const idx = ROOMS.findIndex(r=>r.id===selected.id);
+      if (idx >= 0){ ROOMS[idx].name = '走道'; ROOMS[idx].zone = false; }
+      state.rooms[selected.id] = { name: '走道', mat: state.rooms[selected.id]?.mat || room.mat };
       state.furniture=state.furniture.filter(f=>f.zoneId!==selected.id && !pointInRoom(f.cx, f.cy, room.poly));
     }
     state.archVersion=(state.archVersion||0)+1;
@@ -1891,6 +1895,20 @@ function addItem(it, x, y){
   ui.sel = {kind:'furn', id:f.id};
   mutate(() => type==='rug' ? state.furniture.unshift(f) : state.furniture.push(f));
   toast(tr(`已添加「${name}」${w}×${d}`, `Added "${nm(name)}" ${w}×${d}`));
+}
+async function placeCatalogItem(item, clientX, clientY){
+  if (!item) return;
+  if (is3D()) await setView('2d');
+  let x, y;
+  if (clientX == null || clientY == null){
+    x = view.x0 + svg.clientWidth / 2 / view.s;
+    y = view.y0 + svg.clientHeight / 2 / view.s;
+  } else {
+    const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
+    const mm = pt.matrixTransform(svg.getScreenCTM().inverse());
+    x = mm.x; y = mm.y;
+  }
+  addItem(item, x, y);
 }
 function toggleWall(id){
   const w = WALLS[+id.slice(1)];
@@ -2343,6 +2361,7 @@ document.addEventListener('keydown', e => {
   if (k === 'f' && e.shiftKey){ toggleFullscreen(); return; }
   if (k === 't') setView(is3D() ? '2d' : '3d');
   else if (is3D() && ['v','m','x','f','+','=','-'].includes(k)) return;
+  else if (k === 'c') window.dispatchEvent(new CustomEvent('floorplan:toggle-catalog'));
   else if (k === 'v') setTool('select');
   else if (k === 'm') setTool('measure');
   else if (k === 'x') setTool('demolish');
@@ -2359,7 +2378,7 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { if (e.code === 'Space') spaceHeld = false; });
 
-/* Catalog stays in LIB for placement data and AI; the library UI is gone. */
+/* Catalog UI lives in FurnitureCatalog.vue; LIB remains the placement source. */
 window.addEventListener('floorplan:render-style-changed', () => {
   buildDefs();
   svgRenderer.render();
@@ -2425,6 +2444,11 @@ document.querySelectorAll('#viewSeg .btn').forEach(b => b.onclick = () => setVie
 
 document.querySelectorAll('.studio-tool-rail [data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
 if ($('#deleteSel')) $('#deleteSel').onclick = () => deleteSel();
+if ($('#dupSel')) $('#dupSel').onclick = () => duplicateSel();
+window.addEventListener('floorplan:place-item', event => {
+  const detail = event.detail || {};
+  placeCatalogItem(detail.item, detail.clientX, detail.clientY);
+});
 syncLayerButtons();
 document.querySelectorAll('#layers .btn').forEach(b => b.onclick = () => {
   if (b.id === 'constructionMode') return setConstructionMode(!ui.construction);

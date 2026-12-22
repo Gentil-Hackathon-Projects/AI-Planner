@@ -41,7 +41,7 @@ const CHUNKS = [
   {
     id: 'reply',
     tags: ['repond', 'voice', 'parle', 'dit'],
-    text: 'The spoken reply is one short sentence in the user language. No markdown. The plan change must be fully described by JSON ops or a compact plan.',
+    text: 'The spoken reply is one short sentence in the user language. No markdown. The plan change must be fully described by JSON ops or a compact plan. Taste and emotion count as instructions: dislike, love, square house, ugly design.',
   },
 ];
 

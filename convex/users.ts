@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
+import { components } from "./_generated/api";
 import { internalMutation, query } from "./_generated/server";
 
 export const createUser = internalMutation({
@@ -20,6 +21,7 @@ export const loggedInUser = query({
   returns: v.union(
     v.object({
       id: v.id("users"),
+      username: v.union(v.string(), v.null()),
     }),
     v.null(),
   ),
@@ -28,6 +30,9 @@ export const loggedInUser = query({
     if (userId === null) return null;
     const user = await ctx.db.get("users", userId);
     if (user === null) return null;
-    return { id: user._id };
+    const username = await ctx.runQuery(components.authUsername.public.getUsername, {
+      userId,
+    });
+    return { id: user._id, username };
   },
 });

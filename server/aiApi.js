@@ -58,14 +58,14 @@ function validProject(project) {
   return project && typeof project === 'object' && Array.isArray(project.furniture) && project.rooms && typeof project.rooms === 'object';
 }
 
-async function runCommand({ utterance, locale, history, project, onProgress }) {
+async function runCommand({ utterance, locale, history, project, taste, onProgress }) {
   const status = bedrockStatus();
   if (status.configured) {
     try {
-      return await runBedrockAi({ utterance, locale, project, history, loadLayout, onProgress });
+      return await runBedrockAi({ utterance, locale, project, history, taste, loadLayout, onProgress });
     } catch (error) {
       if (!status.fallback) throw error;
-      const fallback = planLocally(utterance, project, { loadLayout, locale });
+      const fallback = planLocally(utterance, project, { loadLayout, locale, taste });
       onProgress?.({ type: 'progress', project: fallback.project, clientActions: fallback.clientActions || [] });
       return { ...fallback, warning: error.message || 'Bedrock unavailable, local planner used' };
     }
@@ -75,7 +75,7 @@ async function runCommand({ utterance, locale, history, project, onProgress }) {
     error.status = 503;
     throw error;
   }
-  const fallback = planLocally(utterance, project, { loadLayout, locale });
+  const fallback = planLocally(utterance, project, { loadLayout, locale, taste });
   onProgress?.({ type: 'progress', project: fallback.project, clientActions: fallback.clientActions || [] });
   return { ...fallback, warning: 'AWS Bedrock is not configured; local planner used' };
 }
@@ -117,6 +117,7 @@ export async function handleAiRequest(req, res) {
 
     const locale = String(body.locale || 'en').slice(0, 12);
     const history = Array.isArray(body.history) ? body.history.slice(-8) : [];
+    const taste = body.taste && typeof body.taste === 'object' ? body.taste : null;
 
     if (stream) {
       const send = openStream(res);
@@ -125,6 +126,7 @@ export async function handleAiRequest(req, res) {
           utterance,
           locale,
           history,
+          taste,
           project: body.project,
           onProgress: event => send(event),
         });
@@ -137,7 +139,7 @@ export async function handleAiRequest(req, res) {
     }
 
     try {
-      const result = await runCommand({ utterance, locale, history, project: body.project });
+      const result = await runCommand({ utterance, locale, history, taste, project: body.project });
       json(res, 200, { ok: true, ...result });
     } catch (error) {
       json(res, error.status || 502, { ok: false, error: error.message || 'Bedrock request failed', source: 'bedrock' });

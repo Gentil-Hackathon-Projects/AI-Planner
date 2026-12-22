@@ -3,6 +3,8 @@ import { applyTool, findRooms, inspectPlan } from './planTools.js';
 import { applyModelPayload, applyOps, exportCompactPlan, extractJson } from './planLang.js';
 import { buildBlankPlan, ensureRoomForBlank, isBlankPlan, wantsNewPlan } from './blankPlan.js';
 import { parseSpatialHint } from './spatialPlanner.js';
+import { applyTaste, lShapeSpec } from './taste.js';
+import { compileCompactPlan } from './compilePlan.js';
 
 function fold(value) {
   return String(value || '')
@@ -47,6 +49,9 @@ export function planLocally(utterance, project, context = {}) {
     return outcome.result;
   };
 
+  const tasteResult = applyTaste(utterance, working, { ...context, locale });
+  if (tasteResult) return tasteResult;
+
   const parsed = extractJson(utterance);
   if (parsed) {
     const applied = applyModelPayload(working, parsed.ops || parsed.plan || parsed.rooms ? parsed : { plan: parsed }, { ...context, locale });
@@ -75,6 +80,10 @@ export function planLocally(utterance, project, context = {}) {
   const generated = buildBlankPlan(utterance, locale);
   if (generated || wantsNewPlan(utterance)) {
     working = generated || buildBlankPlan(`crée un plan 2 chambres`, locale);
+    if ((context.taste?.dislikes || []).includes('square')) {
+      const beds = (working.architecture?.rooms || []).filter(room => /bed|chambre|master/i.test(`${room.id} ${room.name}`)).length || 2;
+      working = compileCompactPlan(lShapeSpec(beds, locale), { locale });
+    }
     notes.push({ ok: true, layoutType: working.layoutType, rooms: Object.keys(working.rooms) });
     return reply(working, clientActions, notes, utterance, frenchUtterance(utterance) ? 'Le plan est créé.' : 'The plan was created.');
   }
@@ -122,7 +131,8 @@ export function planLocally(utterance, project, context = {}) {
   const roomKind = resolveRoomKind(utterance);
   const wantsRemove = /(remove|delete|enleve|enlève|supprime|retire|去掉|删除|刪除)/.test(text);
   const wantsMove = /(move|deplace|déplace|mets .* dans|移到|搬)/.test(text);
-  const wantsAdd = /(add|ajoute|ajouter|place|mets|mettre|rajoute|加|放)/.test(text) || (!wantsRemove && !wantsMove && types.length > 0);
+  const wantsDislike = /(n aime pas|n'aime pas|deteste|hate|don't like|dislike)/.test(text);
+  const wantsAdd = !wantsDislike && (/(add|ajoute|ajouter|place|mets|mettre|rajoute|加|放)/.test(text) || (!wantsRemove && !wantsMove && types.length > 0));
   const preparedBlank = notes.some(note => note?.prepared);
 
   if (!preparedBlank && !type && roomKind && wantsAdd) {
@@ -193,8 +203,8 @@ function summarize(notes, french) {
 function defaultHelp(utterance) {
   const french = frenchUtterance(utterance);
   return french
-    ? 'Je peux créer un plan depuis zéro, ajouter des pièces, poser des meubles, étiqueter un espace ou exporter le JSON.'
-    : 'I can create a plan from zero, add rooms, place furniture, label a space, or export the JSON.';
+    ? 'Je peux créer un plan, poser des meubles, et aussi écouter vos goûts : dites ce que vous n’aimez pas, je m’en souviens et je change le dessin.'
+    : 'I can create a plan, place furniture, and listen to taste: say what you dislike, I remember it and change the drawing.';
 }
 
 export { applyOps };

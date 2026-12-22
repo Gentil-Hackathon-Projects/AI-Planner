@@ -1,10 +1,12 @@
 <template>
-  <section class="ai" :class="{ listening: armed && !thinking && !speaking, thinking, speaking, composing: composerOpen }" :style="{ '--mic-level': micLevel }" :aria-label="aiT('ui.ai.title', 'AI')">
-    <div v-if="armed || transcript || reply || errorText" class="ai-caption" role="status" aria-live="polite">
+  <section class="ai" :class="{ listening: armed && !thinking && !speaking, thinking, speaking, composing: composerOpen, [`mood-${mood}`]: Boolean(mood) }" :style="{ '--mic-level': micLevel }" :aria-label="aiT('ui.ai.title', 'AI')">
+    <div v-if="armed || transcript || reply || errorText || mood" class="ai-caption" role="status" aria-live="polite">
+      <p v-if="mood" class="ai-mood" :data-mood="mood">{{ moodLabel }}</p>
       <p v-if="transcript" class="ai-transcript">{{ transcript }}</p>
       <p v-else-if="thinking" class="ai-transcript">{{ aiT('ui.ai.transcribing', 'Transcription…') }}</p>
       <p v-if="errorText" class="ai-error">{{ errorText }}</p>
       <p v-if="reply" class="ai-reply">{{ reply }}</p>
+      <p v-if="taste.dislikes.length" class="ai-taste">{{ aiT('ui.ai.taste.dislikes', 'Not a fan of') }} · {{ taste.dislikes.map(tasteLabel).join(', ') }}</p>
       <p v-if="armed && !thinking && !speaking && !errorText" class="ai-hint">{{ aiT('ui.ai.listening', 'Listening…') }}</p>
       <ol v-if="voiceTurns.length" class="ai-history" :aria-label="aiT('ui.voice.history', 'Voice history')">
         <li v-for="turn in voiceTurns.slice(-6)" :key="turn._id">{{ turn.role === 'user' ? aiT('ui.ai.you', 'You') : aiT('ui.ai.title', 'AI') }}: {{ turn.text }}</li>
@@ -50,9 +52,9 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { localeState, t } from '../i18n/index.js';
-import { applyAiResult, fetchAiStatus, planLocallyNow, readEditorSnapshot, sendAiCommand, transcribeAudio } from '../ai/client.js';
+import { applyAiResult, fetchAiStatus, planLocallyNow, readEditorSnapshot, readStoredTaste, sendAiCommand, transcribeAudio } from '../ai/client.js';
 import { createRecorderSession, createSpeechSession, recorderSupported, speak, speechSupported, stopSpeaking } from '../ai/speech.js';
 import { appendVoiceTurn, subscribeVoiceTurns } from '../services/cloudSync.js';
 import { authState } from '../convex/client.js';
@@ -66,6 +68,8 @@ const micLevel = ref(0);
 const transcript = ref('');
 const reply = ref('');
 const errorText = ref('');
+const mood = ref('');
+const taste = ref(readStoredTaste());
 const draft = ref('');
 const composerOpen = ref(false);
 const draftInput = ref(null);
@@ -88,6 +92,35 @@ function aiT(key, fallback, params) {
   void localeState.locale;
   const val = t(key, params);
   return val === key ? fallback : val;
+}
+
+const moodLabel = computed(() => {
+  if (mood.value === 'reject') return aiT('ui.ai.mood.reject', 'Heard: you dislike this');
+  if (mood.value === 'frustrated') return aiT('ui.ai.mood.frustrated', 'Heard: this is not working');
+  if (mood.value === 'delight') return aiT('ui.ai.mood.delight', 'Heard: you like this');
+  return '';
+});
+
+function tasteLabel(token) {
+  const key = `ui.ai.taste.${token.replace(':', '.')}`;
+  const labeled = aiT(key, '');
+  if (labeled) return labeled;
+  const raw = String(token).replace(/^furn:/, '').replace(/^room:/, '').replace(/^finish:/, '');
+  const french = localeState.locale === 'fr';
+  const names = {
+    sofa: french ? 'canapé' : 'sofa',
+    cornersofa: french ? 'canapé d’angle' : 'corner sofa',
+    bed: french ? 'lit' : 'bed',
+    toilet: french ? 'toilette' : 'toilet',
+    plant: french ? 'plante' : 'plant',
+  };
+  return names[raw] || raw;
+}
+
+function rememberResult(result) {
+  if (result?.mood) mood.value = result.mood;
+  if (result?.taste) taste.value = result.taste;
+  else taste.value = readStoredTaste();
 }
 
 async function refreshStatus() {
@@ -118,6 +151,7 @@ async function execute(utterance) {
   transcript.value = text;
   reply.value = '';
   errorText.value = '';
+  mood.value = '';
   thinking.value = true;
   pauseListen();
   await refreshStatus();
@@ -126,15 +160,17 @@ async function execute(utterance) {
   let spoken = '';
   try {
     const local = planLocallyNow(text, snapshot, localeState.locale);
+    rememberResult(local);
     if (localDidWork(local) || local.clientActions?.length) applyAiResult(local);
 
     if (backend.value.configured && !localDidWork(local)) {
       const result = await sendAiCommand(
-        { utterance: text, locale: localeState.locale, project: snapshot, history: history.slice(-8) },
+        { utterance: text, locale: localeState.locale, project: snapshot, history: history.slice(-8), taste: readStoredTaste() },
         event => applyAiResult(event),
       );
       if (generation !== commandGeneration) return;
       if (planChanged(result, snapshot) || !localDidWork(local)) applyAiResult(result);
+      rememberResult(result);
       spoken = result.reply || local.reply || '';
     } else {
       if (!localDidWork(local)) applyAiResult(local);
@@ -508,6 +544,38 @@ onUnmounted(() => {
 .ai-reply {
   margin-top: 6px;
   color: var(--ink);
+}
+
+.ai-mood {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.ai-mood[data-mood='reject'],
+.ai-mood[data-mood='frustrated'] {
+  color: #ffb340;
+}
+
+.ai-mood[data-mood='delight'] {
+  color: #30d158;
+}
+
+.ai-taste {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.ai.mood-reject .ai-orb,
+.ai.mood-frustrated .ai-orb {
+  box-shadow: 0 4px 18px rgba(255, 159, 10, 0.35), var(--shadow-md);
+}
+
+.ai.mood-delight .ai-orb {
+  box-shadow: 0 4px 18px rgba(48, 209, 88, 0.32), var(--shadow-md);
 }
 
 .ai-history {

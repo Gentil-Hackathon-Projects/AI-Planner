@@ -1,5 +1,10 @@
 import { planLocally } from './localPlanner.js';
 import { loadLayout } from './layoutLoader.js';
+import { readTaste, writeTaste } from './taste.js';
+
+export function readStoredTaste() {
+  return readTaste();
+}
 
 export async function fetchAiStatus() {
   const response = await fetch('/api/ai/status');
@@ -8,7 +13,9 @@ export async function fetchAiStatus() {
 }
 
 export function planLocallyNow(utterance, project, locale) {
-  return planLocally(utterance, project, { loadLayout, locale });
+  const result = planLocally(utterance, project, { loadLayout, locale, taste: readTaste() });
+  if (result?.taste) writeTaste(result.taste);
+  return result;
 }
 
 function downloadPlan(plan) {

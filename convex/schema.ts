@@ -3,6 +3,13 @@ import { v } from "convex/values";
 
 export default defineSchema({
   users: defineTable({}),
+  passwordResets: defineTable({
+    userId: v.id("users"),
+    tokenHash: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_tokenHash", ["tokenHash"])
+    .index("by_user", ["userId"]),
   projects: defineTable({
     ownerId: v.id("users"),
     name: v.string(),
