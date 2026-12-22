@@ -47,6 +47,15 @@ export async function requireOwnedProject(
   return project;
 }
 
+export async function resolveOwnedProject(
+  ctx: QueryCtx | MutationCtx,
+  ownerId: Id<"users">,
+  projectId?: Id<"projects">,
+) {
+  if (projectId) return await requireOwnedProject(ctx, ownerId, projectId);
+  return await getOwnedProject(ctx, ownerId);
+}
+
 export function newShareToken() {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);

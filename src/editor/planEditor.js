@@ -8,7 +8,7 @@ import { createHistoryManager } from './historyManager.js';
 import { createCommandSystem } from './commandSystem.js';
 import { createPointerController } from './pointerController.js';
 import { collectPlanIssues, chooseIssueSummary, makeDimensionLabel } from './planDiagnostics.js';
-import { queueProjectBackup, saveLegacyProject, recoverProject } from '../services/projectStorage.js';
+import { queueProjectBackup, saveLegacyProject } from '../services/projectStorage.js';
 import {refreshModelCatalog} from '../furniture/models/modelStore.js';
 import { rotateFurnitureSet, makeFurnitureGroup, clearFurnitureGroup } from '../furniture/core/groupEngine.js';
 import { alignFurniture, distributeFurniture } from '../furniture/core/alignmentEngine.js';
@@ -31,6 +31,7 @@ import { houseBounds, resizeArchitecture } from '../models/houseGeometry.js';
 import { balconyPresets } from '../data/balconyPresets.js';
 import { completeCatalog } from '../data/completeCatalog.js';
 import { subtractZone } from '../models/roomZones.js';
+import { beginPlanWork, endPlanWork, playAddSound } from '../services/planFeedback.js';
 const WALLS=[], WINS=[], DOORS=[], SLIDES=[], ROOMS=[];
 let WALL_SEGMENTS = [];
 const ANGLED_WALLS = [];
@@ -152,7 +153,7 @@ function moveArchitecturalWindowsIntoFurniture(furniture) {
   WINS.splice(0, WINS.length);
 }
 
-function makeState(type = '3'){
+function makeState(type = 'empty'){
   applyLayoutGeometry(type);
   setPlanBounds(type);
   const rooms = {}; ROOMS.forEach(r => rooms[r.id] = {name:r.name, mat:r.mat});
@@ -162,7 +163,11 @@ function makeState(type = '3'){
 }
 
 function defaultState(){
-  return makeState('3');
+  return makeState('empty');
+}
+
+export function blankProjectSnapshot(){
+  return makeState('empty');
 }
 
 
@@ -209,7 +214,7 @@ function syncArchitecture(){
   state.architecture = captureArchitecture(state.rooms || {});
 }
 function load(){
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && Array.isArray(s.furniture)) return fixState(s); } catch(e) {}
+  // New sessions start blank. Saved plans live in Convex and reopen from the file menu.
   return null;
 }
 function fixState(s){
@@ -267,22 +272,12 @@ let state = projectStore.getState();
 // Keep older editor callbacks compatible while Project Store owns state replacement.
 function replaceProject(next) { state = projectStore.replace(next); return state; }
 setPlanBounds(state.layoutType);
-// Recover an IndexedDB project if localStorage is empty (e.g. quota exceeded).
-// Do not overwrite changes performed while the asynchronous read was pending.
-if(!initialStoredProject){
-  const initialState=state;
-  recoverProject().then(recovered=>{
-    if(!recovered||state!==initialState||undoStack.length||redoStack.length)return;
-    replaceProject(fixState(recovered));setPlanBounds(state.layoutType);renderAll();
-    toast(tr('已從本機備份還原方案', 'Plan restored from local backup'));
-  }).catch(e=>console.warn('無法載入方案備份',e));
-}
 
 const ui = {tool:'select', sel:null, mA:null, mCur:null, wallStart:null, wallCursor:null,
   layers:{dims:true, labels:true, furn:true, grid:false, bearing:false, wallSnap:true, smartSnap:true, collisionWarnings:true, customDimensions:true, diagnostics:false}, construction:false, savedLayers:null};
 let view = {x0:0, y0:0, s:.06};
 let drag = null, pinch = null;
-const history = createHistoryManager({limit:150});
+const history = createHistoryManager({limit:40});
 const undoStack = history.undoEntries, redoStack = history.redoEntries;
 const PHASE2_LAYERS_KEY = 'floorplan-layer-prefs-v2';
 try { const layerPrefs = JSON.parse(localStorage.getItem(PHASE2_LAYERS_KEY) || '{}'); for (const key of ['dims','labels','furn','grid','bearing','wallSnap','smartSnap','collisionWarnings','customDimensions','diagnostics']) if (typeof layerPrefs[key] === 'boolean') ui.layers[key] = layerPrefs[key]; } catch { /* ignore incompatible preferences */ }
@@ -1844,9 +1839,15 @@ function deleteSel(){
 }
 function duplicateSel(){
   if (ui.sel?.kind !== 'furn') return;
-  if(multiFurniture.size>1){const current=selectedFurniture();const groupRemap=new Map();const copies=current.map(f=>({...f,id:uid(),cx:f.cx+200,cy:f.cy+200,groupId:f.groupId?(groupRemap.has(f.groupId)?groupRemap.get(f.groupId):(groupRemap.set(f.groupId,uid()),groupRemap.get(f.groupId))):null}));multiFurniture.clear();for(const f of copies)multiFurniture.add(f.id);ui.sel={kind:'furn',id:copies.at(-1).id};mutate(()=>state.furniture.push(...copies));return;}
-  const f = getF(ui.sel.id), n = {...f, id:uid(), cx:f.cx+200, cy:f.cy+200, groupId:null};
-  ui.sel = {kind:'furn', id:n.id}; mutate(() => state.furniture.push(n));
+  beginPlanWork();
+  try {
+    if(multiFurniture.size>1){const current=selectedFurniture();const groupRemap=new Map();const copies=current.map(f=>({...f,id:uid(),cx:f.cx+200,cy:f.cy+200,groupId:f.groupId?(groupRemap.has(f.groupId)?groupRemap.get(f.groupId):(groupRemap.set(f.groupId,uid()),groupRemap.get(f.groupId))):null}));multiFurniture.clear();for(const f of copies)multiFurniture.add(f.id);ui.sel={kind:'furn',id:copies.at(-1).id};mutate(()=>state.furniture.push(...copies));playAddSound();return;}
+    const f = getF(ui.sel.id), n = {...f, id:uid(), cx:f.cx+200, cy:f.cy+200, groupId:null};
+    ui.sel = {kind:'furn', id:n.id}; mutate(() => state.furniture.push(n));
+    playAddSound();
+  } finally {
+    endPlanWork();
+  }
 }
 // 新放下的家具若壓在牆 / 窗上，沿穿透較淺的方向推出來，剛好貼牆
 function pushOut(f){
@@ -1878,6 +1879,7 @@ function addItem(it, x, y){
       for(const [t,n,dx,dy,fw,fd] of preset.items)state.furniture.push({...F(t,n,f.cx+dx,f.cy+dy,fw,fd),zoneId:id});
       state.archVersion=(state.archVersion||0)+1;ui.sel={kind:'room',id};
     });
+    playAddSound();
     toast(tr('已新增可編輯空間；地坪面積不會重複計算。','Editable space added without double-counting floor area.'));return;
   }
   if (type.startsWith('wall')){
@@ -1885,6 +1887,7 @@ function addItem(it, x, y){
     const wall = [f.cx-w/2, f.cy-d/2, f.cx+w/2, f.cy+d/2, kind];
     mutate(() => { WALLS.push(wall); splitRoomsByWall(wall); state.archVersion = (state.archVersion || 0) + 1; });
     ui.sel = {kind:'wall', index:WALLS.length-1}; renderSel(); renderPanel();
+    playAddSound();
     toast(tr(`已新增結構牆「${name}」`, `Added structural wall "${nm(name)}"`));
     return;
   }
@@ -1894,21 +1897,27 @@ function addItem(it, x, y){
   }else pushOut(f);
   ui.sel = {kind:'furn', id:f.id};
   mutate(() => type==='rug' ? state.furniture.unshift(f) : state.furniture.push(f));
+  playAddSound();
   toast(tr(`已添加「${name}」${w}×${d}`, `Added "${nm(name)}" ${w}×${d}`));
 }
 async function placeCatalogItem(item, clientX, clientY){
   if (!item) return;
-  if (is3D()) await setView('2d');
-  let x, y;
-  if (clientX == null || clientY == null){
-    x = view.x0 + svg.clientWidth / 2 / view.s;
-    y = view.y0 + svg.clientHeight / 2 / view.s;
-  } else {
-    const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
-    const mm = pt.matrixTransform(svg.getScreenCTM().inverse());
-    x = mm.x; y = mm.y;
+  beginPlanWork();
+  try {
+    if (is3D()) await setView('2d');
+    let x, y;
+    if (clientX == null || clientY == null){
+      x = view.x0 + svg.clientWidth / 2 / view.s;
+      y = view.y0 + svg.clientHeight / 2 / view.s;
+    } else {
+      const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
+      const mm = pt.matrixTransform(svg.getScreenCTM().inverse());
+      x = mm.x; y = mm.y;
+    }
+    addItem(item, x, y);
+  } finally {
+    endPlanWork();
   }
-  addItem(item, x, y);
 }
 function toggleWall(id){
   const w = WALLS[+id.slice(1)];
@@ -2428,16 +2437,30 @@ const TIPS = () => ({
   '2d': T(COARSE ? 'ui.tips.2d.touch' : 'ui.tips.2d.desktop'),
   '3d': T(COARSE ? 'ui.tips.3d.touch' : 'ui.tips.3d.desktop')
 });
+async function ensureSceneController(){
+  if (sceneController) return sceneController;
+  await import('../scenes/threeScene.js');
+  return sceneController;
+}
 async function setView(m){
   if (m === viewMode || switching) return;
+  if (m === '3d') {
+    try { await ensureSceneController(); }
+    catch (error) { console.warn('3D engine failed to load', error); }
+  }
   if (!sceneController) return toast(tr('3D 引擎仍在載入或載入失敗，請稍後再試或重新整理頁面。', 'The 3D engine is loading or failed to load. Try again or reload the page.'));
   switching = true; document.body.classList.add('busy');
-  viewMode = m;
-  if (viewState) viewState.mode = m;
-  if (m === '3d'){ if (ui.tool !== 'select') setTool('select'); ui.mA = null; document.body.classList.add('m3d'); await sceneController.enter(); }
-  else { document.body.classList.remove('m3d'); await sceneController.exit(); applyView(); }
-  $('#tip').textContent = TIPS()[m];
-  switching = false; document.body.classList.remove('busy');
+  beginPlanWork();
+  try {
+    viewMode = m;
+    if (viewState) viewState.mode = m;
+    if (m === '3d'){ if (ui.tool !== 'select') setTool('select'); ui.mA = null; document.body.classList.add('m3d'); await sceneController.enter(); }
+    else { document.body.classList.remove('m3d'); await sceneController.exit(); applyView(); }
+    $('#tip').textContent = TIPS()[m];
+  } finally {
+    switching = false; document.body.classList.remove('busy');
+    endPlanWork();
+  }
 }
 document.querySelectorAll('.menu-pop .btn').forEach(b => b.addEventListener('click', () => b.closest('details').open = false));
 document.querySelectorAll('#viewSeg .btn').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -2518,7 +2541,7 @@ $('#fileIn').onchange = e => {
   });
   e.target.value = '';
 };
-$('#reset').onclick = () => { if (confirm(tr('還原成預設設計方案？（可復原）', 'Reset to the default design? (undoable)'))){ const b = snap(); replaceProject(defaultState()); ui.sel = null; commit(b); renderAll(); } };
+$('#reset').onclick = () => { if (confirm(tr('還原成空白方案？（可復原）', 'Reset to a blank plan? (undoable)'))){ const b = snap(); replaceProject(defaultState()); ui.sel = null; commit(b); renderAll(); } };
 // 橫豎屏切換、表頭換行等都會改變畫布尺寸；尺寸從 0 還原（如首次格局）時重新符合視窗
 // 其餘尺寸變化（收起 / 展開面板等）保持畫面中心不動
 let lastW = 0, lastH = 0;
@@ -2696,6 +2719,7 @@ window.addEventListener('floorplan:studio-restore', event => {
     }
     if (addedFurnitureIds.length || addedRoomIds.length) {
       setAiHighlights(addedFurnitureIds, addedRoomIds, 4500);
+      if (!preview) playAddSound();
     }
     const layoutSelect = document.getElementById('layoutType');
     if (layoutSelect) layoutSelect.value = state.layoutType;

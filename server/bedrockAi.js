@@ -20,8 +20,8 @@ function hasAwsAuth() {
 export function bedrockStatus() {
   const region = process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'us-east-1';
   const modelId = process.env.BEDROCK_MODEL_ID || (region.startsWith('us-') || region.startsWith('ca-')
-    ? 'us.openai.gpt-6-luna'
-    : 'global.openai.gpt-6-luna');
+    ? 'us.openai.gpt-6-sol'
+    : 'global.openai.gpt-6-sol');
   return {
     configured: hasAwsAuth(),
     region,

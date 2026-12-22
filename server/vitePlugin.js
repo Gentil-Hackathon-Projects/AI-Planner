@@ -7,9 +7,11 @@ export function aiApiPlugin() {
     name: 'ai-api',
     configureServer(server) {
       loadProjectEnv(server.config.root);
-      warmupTranscriber().catch(error => {
-        server.config.logger.warn(`Whisper warmup skipped: ${error.message || error}`);
-      });
+      if (process.env.WHISPER_WARMUP === '1') {
+        warmupTranscriber().catch(error => {
+          server.config.logger.warn(`Whisper warmup skipped: ${error.message || error}`);
+        });
+      }
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith('/api/ai')) return next();
         const handled = await handleAiRequest(req, res);

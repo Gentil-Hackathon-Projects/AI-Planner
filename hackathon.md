@@ -11,7 +11,7 @@
 - **Partner stack:** convex, composio
 - **Convex features:** schema, tables, indexes, queries, mutations, actions, realtime queries
 - **Auth:** Convex Auth
-- **AI models:** us.openai.gpt-6-luna
+- **AI models:** us.openai.gpt-6-sol
 - **Started:** 2026-12-22T06:32:36Z
 - **Last updated:** 2026-12-22T09:36:44Z
 
@@ -29,4 +29,4 @@ This folder has no Git history, so original commit dates cannot be confirmed. Lo
 Added a voice assistant that listens in the browser, edits the live plan, and speaks a short reply. Commands go through `/api/ai`; when Bedrock credentials are present the server calls `us.openai.gpt-6.3-astra` (or `global.openai.gpt-6.3-astra` outside us/ca regions), otherwise a local planner applies the same plan tools (`src/components/AiAssistant.vue`, `src/ai/client.js`, `src/ai/speech.js`, `server/aiApi.js`, `server/bedrockAi.js`, `vite.config.js`). No Git, so this entry is dated from local file times on 2026-12-22.
 
 ### 2026-12-22 - working tree
-Added Convex accounts, cloud project save, design versions, voice history, and a read-only `?share=` view. The Vue editor still draws locally; signed-in saves go to Convex, and IndexedDB remains the offline cache (`convex/schema.ts`, `convex/projects.ts`, `convex/versions.ts`, `convex/voiceTurns.ts`, `src/convex/client.js`, `src/services/cloudSync.js`, `src/components/AccountPanel.vue`). Local verification covered sign-in, cloud reload after clearing the browser cache, version save/restore, a stored voice turn, and a signed-out share link that blocked editing. Current Bedrock default in code is `us.openai.gpt-6-luna`. No Git, so this entry is dated from local file times on 2026-12-22.
+Added Convex accounts, cloud project save, design versions, voice history, and a read-only `?share=` view. The Vue editor still draws locally; signed-in saves go to Convex, and IndexedDB remains the offline cache (`convex/schema.ts`, `convex/projects.ts`, `convex/versions.ts`, `convex/voiceTurns.ts`, `src/convex/client.js`, `src/services/cloudSync.js`, `src/components/AccountPanel.vue`). Local verification covered sign-in, cloud reload after clearing the browser cache, version save/restore, a stored voice turn, and a signed-out share link that blocked editing. Current Bedrock default in code is `us.openai.gpt-6-sol`. No Git, so this entry is dated from local file times on 2026-12-22.

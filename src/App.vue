@@ -29,6 +29,7 @@ import AiAssistant from './components/AiAssistant.vue';
 import AuthGate from './components/AuthGate.vue';
 import FloorPlannerView from './views/FloorPlannerView.vue';
 import { viewState } from './stores/viewState.js';
+import { installPlanAudioUnlock } from './services/planFeedback.js';
 import { editorPreferences, applyRenderStyleToDOM } from './services/editorPreferences.js';
 import { authState, resetTokenFromUrl, shareTokenFromUrl } from './convex/client.js';
 import { cloudState, onAuthChanged, startCloudSync } from './services/cloudSync.js';
@@ -58,12 +59,12 @@ async function startEditor() {
   editorStarted = true;
   applyRenderStyleToDOM(editorPreferences.renderStyle);
   await import('./editor/planEditor.js');
-  await import('./scenes/threeScene.js');
   await startCloudSync();
   await finishCloudCallback();
 }
 
 onMounted(() => {
+  installPlanAudioUnlock();
   startEditor();
 });
 

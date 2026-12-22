@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getOwnedProject, requireUserId } from "./lib";
+import { requireUserId, resolveOwnedProject } from "./lib";
 
 const turnView = v.object({
   _id: v.id("voiceTurns"),
@@ -10,11 +10,11 @@ const turnView = v.object({
 });
 
 export const list = query({
-  args: {},
+  args: { projectId: v.optional(v.id("projects")) },
   returns: v.array(turnView),
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
-    const project = await getOwnedProject(ctx, ownerId);
+    const project = await resolveOwnedProject(ctx, ownerId, args.projectId);
     if (!project) return [];
     const turns = await ctx.db
       .query("voiceTurns")
@@ -37,17 +37,18 @@ export const append = mutation({
   args: {
     role: v.union(v.literal("user"), v.literal("assistant")),
     text: v.string(),
+    projectId: v.optional(v.id("projects")),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
     const text = args.text.trim().slice(0, 2000);
     if (!text) return null;
-    let project = await getOwnedProject(ctx, ownerId);
+    let project = await resolveOwnedProject(ctx, ownerId, args.projectId);
     if (!project) {
       const projectId = await ctx.db.insert("projects", {
         ownerId,
-        name: "AI_Planner",
+        name: "Untitled plan",
         snapshot: { furniture: [], rooms: {} },
         updatedAt: Date.now(),
       });

@@ -1,5 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
 import {
   getOwnedProject,
   isProjectSnapshot,
@@ -16,8 +18,15 @@ const projectView = v.object({
   updatedAt: v.number(),
 });
 
+const projectMeta = v.object({
+  _id: v.id("projects"),
+  name: v.string(),
+  shareToken: v.union(v.string(), v.null()),
+  updatedAt: v.number(),
+});
+
 function toView(project: {
-  _id: import("./_generated/dataModel").Id<"projects">;
+  _id: Id<"projects">;
   name: string;
   snapshot: unknown;
   shareToken?: string;
@@ -32,17 +41,56 @@ function toView(project: {
   };
 }
 
+function cleanName(name?: string) {
+  return String(name || "Untitled plan").trim().slice(0, 80) || "Untitled plan";
+}
+
+async function deleteProjectChildren(ctx: MutationCtx, projectId: Id<"projects">) {
+  for (let i = 0; i < 20; i++) {
+    const versions = await ctx.db
+      .query("versions")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .take(30);
+    if (!versions.length) break;
+    for (const version of versions) await ctx.db.delete("versions", version._id);
+  }
+  for (let i = 0; i < 20; i++) {
+    const turns = await ctx.db
+      .query("voiceTurns")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .take(50);
+    if (!turns.length) break;
+    for (const turn of turns) await ctx.db.delete("voiceTurns", turn._id);
+  }
+}
+
 export const listMine = query({
   args: {},
-  returns: v.array(projectView),
+  returns: v.array(projectMeta),
   handler: async (ctx) => {
     const ownerId = await requireUserId(ctx);
     const projects = await ctx.db
       .query("projects")
       .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
       .order("desc")
-      .take(20);
-    return projects.map(toView);
+      .take(40);
+    return projects.map((project) => ({
+      _id: project._id,
+      name: project.name,
+      shareToken: project.shareToken ?? null,
+      updatedAt: project.updatedAt,
+    }));
+  },
+});
+
+export const get = query({
+  args: { projectId: v.id("projects") },
+  returns: v.union(projectView, v.null()),
+  handler: async (ctx, args) => {
+    const ownerId = await requireUserId(ctx);
+    const project = await ctx.db.get("projects", args.projectId);
+    if (!project || project.ownerId !== ownerId) return null;
+    return toView(project);
   },
 });
 
@@ -56,6 +104,44 @@ export const getMine = query({
   },
 });
 
+export const create = mutation({
+  args: {
+    name: v.optional(v.string()),
+    snapshot: v.any(),
+  },
+  returns: v.id("projects"),
+  handler: async (ctx, args) => {
+    const ownerId = await requireUserId(ctx);
+    if (!isProjectSnapshot(args.snapshot)) throw new Error("Invalid project snapshot");
+    return await ctx.db.insert("projects", {
+      ownerId,
+      name: cleanName(args.name),
+      snapshot: args.snapshot,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+export const save = mutation({
+  args: {
+    projectId: v.id("projects"),
+    name: v.optional(v.string()),
+    snapshot: v.any(),
+  },
+  returns: v.id("projects"),
+  handler: async (ctx, args) => {
+    const ownerId = await requireUserId(ctx);
+    if (!isProjectSnapshot(args.snapshot)) throw new Error("Invalid project snapshot");
+    const project = await requireOwnedProject(ctx, ownerId, args.projectId);
+    await ctx.db.patch("projects", project._id, {
+      name: args.name ? cleanName(args.name) : project.name,
+      snapshot: args.snapshot,
+      updatedAt: Date.now(),
+    });
+    return project._id;
+  },
+});
+
 export const saveMine = mutation({
   args: {
     name: v.optional(v.string()),
@@ -65,7 +151,7 @@ export const saveMine = mutation({
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
     if (!isProjectSnapshot(args.snapshot)) throw new Error("Invalid project snapshot");
-    const name = String(args.name || "AI_Planner").trim().slice(0, 80) || "AI_Planner";
+    const name = cleanName(args.name);
     const existing = await getOwnedProject(ctx, ownerId);
     const updatedAt = Date.now();
     if (existing) {
@@ -85,12 +171,43 @@ export const saveMine = mutation({
   },
 });
 
-export const createShareLink = mutation({
-  args: {},
-  returns: v.string(),
-  handler: async (ctx) => {
+export const rename = mutation({
+  args: {
+    projectId: v.id("projects"),
+    name: v.string(),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
-    const project = await getOwnedProject(ctx, ownerId);
+    const project = await requireOwnedProject(ctx, ownerId, args.projectId);
+    await ctx.db.patch("projects", project._id, {
+      name: cleanName(args.name),
+      updatedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+export const remove = mutation({
+  args: { projectId: v.id("projects") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const ownerId = await requireUserId(ctx);
+    const project = await requireOwnedProject(ctx, ownerId, args.projectId);
+    await deleteProjectChildren(ctx, project._id);
+    await ctx.db.delete("projects", project._id);
+    return null;
+  },
+});
+
+export const createShareLink = mutation({
+  args: { projectId: v.optional(v.id("projects")) },
+  returns: v.string(),
+  handler: async (ctx, args) => {
+    const ownerId = await requireUserId(ctx);
+    const project = args.projectId
+      ? await requireOwnedProject(ctx, ownerId, args.projectId)
+      : await getOwnedProject(ctx, ownerId);
     if (!project) throw new Error("Save the plan before sharing");
     if (project.shareToken) return project.shareToken;
     const shareToken = newShareToken();

@@ -301,6 +301,36 @@ main {
   cursor: nwse-resize;
 }
 
+.plan-busy {
+  position: absolute;
+  left: 14px;
+  bottom: 58px;
+  z-index: 12;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.28), 0 0 18px rgba(10, 132, 255, 0.55), var(--shadow-md);
+  pointer-events: none;
+}
+
+.plan-busy-ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  border-top-color: #7ec2ff;
+  border-right-color: var(--accent-hover);
+  animation: plan-busy-spin 0.7s linear infinite;
+}
+
+@keyframes plan-busy-spin {
+  to { transform: rotate(360deg); }
+}
+
 .scalebar {
   position: absolute;
   left: 14px;
@@ -1205,6 +1235,88 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 
 .studio-popover-layers {
   width: 310px;
+}
+
+.studio-popover-file {
+  width: 292px;
+}
+
+.project-library {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-new,
+.project-open {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  width: 100%;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.project-open {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.project-open.on {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.project-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 210px;
+}
+
+.project-open small,
+.project-empty {
+  color: var(--subtle);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.project-empty {
+  margin: 2px 2px 0;
+  line-height: 1.4;
+}
+
+.project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.project-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  align-items: stretch;
+}
+
+.project-delete {
+  width: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
 }
 
 .studio-popover-arrange {
@@ -2640,6 +2752,11 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+
+  .plan-busy-ring {
+    animation: none !important;
+    border-color: var(--accent-hover);
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -2652,6 +2769,7 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
   footer,
   #fab,
   .scalebar,
+  .plan-busy,
   .fp-guide-card,
   .diagnostics-list {
     background: var(--panel-solid);

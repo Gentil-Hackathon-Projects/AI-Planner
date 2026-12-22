@@ -36,8 +36,8 @@ const doors = [], keys = {};
 /* ======================= 初始化 ======================= */
 function init(){
   if (inited) return; inited = true;
-  renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true, powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(SW(), SH());
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -68,7 +68,7 @@ function init(){
     Object.assign(studio,next);
     if(!inited)return;
     transform.setMode(studio.tool==='off'?'translate':studio.tool);
-    renderer.setPixelRatio(Math.min(devicePixelRatio,studio.quality==='low'?1:studio.quality==='medium'?1.5:2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio,studio.quality==='low'?1:studio.quality==='medium'?1.25:1.5));
     renderer.shadowMap.enabled=studio.quality!=='low';
     sun.shadow.mapSize.setScalar(studio.quality==='high'?4096:studio.quality==='medium'?2048:1024);
     sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;
@@ -81,7 +81,7 @@ function init(){
 
   hemi = new THREE.HemisphereLight(0xfff8ee, 0xb9a88f, 1.1);
   sun = new THREE.DirectionalLight(0xfff1dd, 2.6);
-  sun.castShadow = true; sun.shadow.mapSize.setScalar(COARSE ? 2048 : 4096);   // 平板 GPU 用小一點的陰影貼圖
+  sun.castShadow = true; sun.shadow.mapSize.setScalar(COARSE ? 1024 : 2048);
   Object.assign(sun.shadow.camera, {left:-11, right:11, top:11, bottom:-11, near:1, far:60});
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), new THREE.MeshStandardMaterial({color:0x14161a, roughness:1}));

@@ -12,14 +12,29 @@ const LANGUAGE_MAP = {
 };
 
 const DEFAULT_MODEL = process.env.WHISPER_MODEL || 'Xenova/whisper-base';
+const IDLE_UNLOAD_MS = Number(process.env.WHISPER_IDLE_MS || 90_000);
 
 let transcriberPromise = null;
+let unloadTimer = 0;
+let activeJobs = 0;
 
 function getTranscriber() {
   if (!transcriberPromise) {
-    transcriberPromise = pipeline('automatic-speech-recognition', DEFAULT_MODEL);
+    transcriberPromise = pipeline('automatic-speech-recognition', DEFAULT_MODEL, {
+      dtype: process.env.WHISPER_DTYPE || 'q8',
+    });
   }
   return transcriberPromise;
+}
+
+function scheduleUnload() {
+  if (unloadTimer) clearTimeout(unloadTimer);
+  unloadTimer = setTimeout(() => {
+    unloadTimer = 0;
+    if (activeJobs > 0) return scheduleUnload();
+    transcriberPromise = null;
+  }, IDLE_UNLOAD_MS);
+  unloadTimer.unref?.();
 }
 
 function whisperLanguage(locale) {
@@ -47,12 +62,14 @@ function wavToFloat32(buffer) {
     offset += 8 + size + (size % 2);
   }
   if (bits !== 16) throw new Error('WAV must be 16-bit PCM');
-  const samples = [];
-  for (let i = dataOffset; i + 1 < buffer.length; i += 2 * channels) {
-    samples.push(view.getInt16(i, true) / 32768);
+  const frame = 2 * channels;
+  const count = Math.floor((buffer.length - dataOffset) / frame);
+  if (!count) throw new Error('Empty audio');
+  const samples = new Float32Array(count);
+  for (let i = 0, offset = dataOffset; i < count; i += 1, offset += frame) {
+    samples[i] = view.getInt16(offset, true) / 32768;
   }
-  if (!samples.length) throw new Error('Empty audio');
-  return Float32Array.from(samples);
+  return samples;
 }
 
 function convertToWav(inputPath, outputPath) {
@@ -96,10 +113,11 @@ async function detectLanguage(transcriber, audio, fallbackLocale) {
 }
 
 export async function warmupTranscriber() {
+  if (process.env.WHISPER_WARMUP !== '1') return false;
   const transcriber = await getTranscriber();
   const silence = new Float32Array(16000);
-  await detectLanguage(transcriber, silence, 'en');
   await transcriber(silence, { language: 'en', task: 'transcribe' });
+  scheduleUnload();
   return true;
 }
 
@@ -124,10 +142,16 @@ export async function transcribeAudio(buffer, { locale = 'fr', mimeType = 'audio
     else await convertToWav(inputPath, wavPath);
     const wav = await fs.readFile(wavPath);
     const audio = wavToFloat32(wav);
-    const transcriber = await getTranscriber();
-    const language = locale ? whisperLanguage(locale) : await detectLanguage(transcriber, audio, 'fr');
-    const result = await transcriber(audio, { language, task: 'transcribe' });
-    return cleanTranscript(result?.text);
+    activeJobs += 1;
+    try {
+      const transcriber = await getTranscriber();
+      const language = locale ? whisperLanguage(locale) : await detectLanguage(transcriber, audio, 'fr');
+      const result = await transcriber(audio, { language, task: 'transcribe' });
+      return cleanTranscript(result?.text);
+    } finally {
+      activeJobs = Math.max(0, activeJobs - 1);
+      scheduleUnload();
+    }
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }

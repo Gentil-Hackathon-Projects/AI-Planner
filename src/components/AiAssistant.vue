@@ -58,6 +58,7 @@ import { applyAiResult, fetchAiStatus, planLocallyNow, readEditorSnapshot, readS
 import { createRecorderSession, createSpeechSession, recorderSupported, speak, speechSupported, stopSpeaking } from '../ai/speech.js';
 import { appendVoiceTurn, subscribeVoiceTurns } from '../services/cloudSync.js';
 import { authState } from '../convex/client.js';
+import { beginPlanWork, endPlanWork } from '../services/planFeedback.js';
 import AppIcon from './AppIcon.vue';
 
 const armed = ref(false);
@@ -74,7 +75,7 @@ const draft = ref('');
 const composerOpen = ref(false);
 const draftInput = ref(null);
 let composerCloseTimer = 0;
-const backend = ref({ configured: false, modelId: 'us.openai.gpt-6-luna' });
+const backend = ref({ configured: false, modelId: 'us.openai.gpt-6-sol' });
 const history = [];
 const voiceTurns = ref([]);
 let stopVoiceTurns = () => {};
@@ -153,6 +154,7 @@ async function execute(utterance) {
   errorText.value = '';
   mood.value = '';
   thinking.value = true;
+  beginPlanWork();
   pauseListen();
   await refreshStatus();
   const snapshot = await readEditorSnapshot();
@@ -187,6 +189,7 @@ async function execute(utterance) {
     appendVoiceTurn('assistant', spoken).catch(() => {});
   } finally {
     thinking.value = false;
+    endPlanWork();
   }
 
   reply.value = spoken;
@@ -229,6 +232,7 @@ async function handleUtterance(blob, generation) {
   reply.value = '';
   errorText.value = '';
   thinking.value = true;
+  beginPlanWork();
   pauseListen();
   try {
     const text = await transcribeAudio(blob, localeState.locale);
@@ -245,6 +249,8 @@ async function handleUtterance(blob, generation) {
     thinking.value = false;
     errorText.value = error.message || aiT('ui.ai.speech.retry', 'Je n’ai pas compris. Réessayez.');
     if (armed.value) startListen();
+  } finally {
+    endPlanWork();
   }
 }
 
@@ -476,6 +482,7 @@ onMounted(() => {
   refreshStatus();
   refreshVoiceTurns();
   window.addEventListener('floorplan:auth-changed', refreshVoiceTurns);
+  window.addEventListener('floorplan:cloud-project', refreshVoiceTurns);
 });
 onUnmounted(() => {
   armed.value = false;
@@ -484,6 +491,7 @@ onUnmounted(() => {
   stopSpeaking();
   stopVoiceTurns();
   window.removeEventListener('floorplan:auth-changed', refreshVoiceTurns);
+  window.removeEventListener('floorplan:cloud-project', refreshVoiceTurns);
 });
 </script>
 

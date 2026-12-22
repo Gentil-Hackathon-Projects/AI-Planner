@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getOwnedProject, isProjectSnapshot, requireOwnedProject, requireUserId } from "./lib";
+import { isProjectSnapshot, requireOwnedProject, requireUserId, resolveOwnedProject } from "./lib";
 
 const versionMeta = v.object({
   _id: v.id("versions"),
@@ -9,11 +9,11 @@ const versionMeta = v.object({
 });
 
 export const list = query({
-  args: {},
+  args: { projectId: v.optional(v.id("projects")) },
   returns: v.array(versionMeta),
-  handler: async (ctx) => {
+  handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
-    const project = await getOwnedProject(ctx, ownerId);
+    const project = await resolveOwnedProject(ctx, ownerId, args.projectId);
     if (!project) return [];
     const versions = await ctx.db
       .query("versions")
@@ -44,16 +44,17 @@ export const save = mutation({
   args: {
     name: v.string(),
     snapshot: v.any(),
+    projectId: v.optional(v.id("projects")),
   },
   returns: v.id("versions"),
   handler: async (ctx, args) => {
     const ownerId = await requireUserId(ctx);
     if (!isProjectSnapshot(args.snapshot)) throw new Error("Invalid project snapshot");
-    let project = await getOwnedProject(ctx, ownerId);
+    let project = await resolveOwnedProject(ctx, ownerId, args.projectId);
     if (!project) {
       const projectId = await ctx.db.insert("projects", {
         ownerId,
-        name: "AI_Planner",
+        name: "Untitled plan",
         snapshot: args.snapshot,
         updatedAt: Date.now(),
       });

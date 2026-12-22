@@ -2,6 +2,7 @@
 <main id="stage">
     <Plan2DView />
     <Scene3DView />
+    <PlanBusySpinner />
     <div class="scalebar" id="scalebar"><span id="sbText">1 m</span><div class="bar" id="sbBar"></div></div>
     <div class="modehint" id="modehint"></div>
     <div id="fab"></div>
@@ -12,4 +13,5 @@
 <script setup>
 import Plan2DView from './Plan2DView.vue';
 import Scene3DView from './Scene3DView.vue';
+import PlanBusySpinner from '../components/PlanBusySpinner.vue';
 </script>

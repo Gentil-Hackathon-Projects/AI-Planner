@@ -302,6 +302,35 @@ test('dictated dislike of the current design restyles the plan', () => {
   assert.match(result.reply, /n'aimez pas|corrige|style|carré/i);
 });
 
+test('a three-bedroom dislike of a square house stays an open L without overlaps', () => {
+  const three = JSON.parse(fs.readFileSync(new URL('../src/layouts/ThreeBedroom.json', import.meta.url), 'utf8'));
+  const result = planLocally('je n\'aime pas une maison carrée', three, { loadLayout, locale: 'fr' });
+  const rooms = result.project.architecture.rooms;
+  assert.equal(rooms.filter(room => /^(master|bed\d+)$/.test(room.id)).length, 3);
+  const boxes = rooms.map(room => {
+    const xs = room.poly.map(point => point[0]);
+    const ys = room.poly.map(point => point[1]);
+    return { id: room.id, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+  });
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      const overlap = a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+      assert.equal(overlap, false, `${a.id} overlaps ${b.id}`);
+    }
+  }
+  const master = boxes.find(room => room.id === 'master');
+  assert.ok(master.x1 - master.x0 >= 3000);
+});
+
+test('a vague dislike is remembered and restyles the plan', () => {
+  const result = planLocally('je n\'aime pas certaines choses', sample(), { loadLayout, locale: 'fr' });
+  assert.equal(result.mood, 'reject');
+  assert.ok(result.taste.dislikes.includes('design'));
+  assert.match(result.reply, /n'aimez pas/i);
+});
+
 test('ordinary furniture commands still work after taste parsing', () => {
   const project = sample();
   const before = project.furniture.filter(item => item.type === 'toilet').length;

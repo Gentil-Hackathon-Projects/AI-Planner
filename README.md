@@ -70,7 +70,7 @@ Copy `.env.example` to `.env`. Leave the secrets empty to run the local planner.
 | --- | --- | --- |
 | `VITE_CONVEX_URL` | `.env.local`, written by `npx convex dev` | Connects the editor to Convex |
 | `AWS_REGION` | `.env` | Bedrock region, default `us-east-1` |
-| `BEDROCK_MODEL_ID` | `.env` | Default `us.openai.gpt-6-luna` |
+| `BEDROCK_MODEL_ID` | `.env` | Default `us.openai.gpt-6-sol` |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, or `AWS_BEARER_TOKEN_BEDROCK` | `.env` | Turns on Bedrock. Never commit these |
 | `AI_ALLOW_LOCAL_FALLBACK` | `.env` | `1` keeps the local planner when Bedrock is missing or fails |
 | `WHISPER_MODEL` | `.env` | Optional override, default `Xenova/whisper-base` |

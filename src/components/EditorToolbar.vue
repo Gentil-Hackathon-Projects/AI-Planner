@@ -71,6 +71,8 @@
         <AppIcon name="folder" :size="16" />
       </button>
       <div v-show="openMenu === 'file'" class="studio-popover studio-popover-file studio-popover-side" @click.stop>
+        <ProjectLibrary />
+        <div class="studio-popover-sep"></div>
         <div class="studio-popover-title">{{ $t("ui.file.import.export") }}</div>
         <div class="studio-popover-list">
           <button type="button" class="btn" id="exportPng" @click="closeMenus"><AppIcon name="image" :size="15" /><span>{{ $t("ui.export.image") }}</span></button>
@@ -215,6 +217,7 @@ import RoomLayoutPicker from './RoomLayoutPicker.vue';
 import HouseSettings from './HouseSettings.vue';
 import AppIcon from './AppIcon.vue';
 import AccountPanel from './AccountPanel.vue';
+import ProjectLibrary from './ProjectLibrary.vue';
 import { friendlyCloudError, saveProjectToCloud } from '../services/composioCloud.js';
 
 const openMenu = ref(null);

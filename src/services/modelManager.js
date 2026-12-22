@@ -1,5 +1,5 @@
 import {LIB} from '../data/catalog.js';
-import {getAllModels,loadModelFile,deleteModel,refreshModelCatalog} from '../furniture/models/modelStore.js';
+import {listModelMeta,loadModelFile,deleteModel,refreshModelCatalog} from '../furniture/models/modelStore.js';
 import {parseGLB, invalidateModelCache} from '../furniture/models/modelLoader.js';
 import {t, localeState} from '../i18n/index.js';
 import * as THREE from 'three';
@@ -44,7 +44,7 @@ export async function openModelManager({onChange}={}){
     try {await parseGLB(f);await loadModelFile(f,{name:overlay.querySelector('.f5-name').value.trim()||undefined,width:fields[0],depth:fields[1],height:fields[2]});await refreshModelCatalog(LIB);onChange?.();await renderList();text(status,tr('匯入成功，可在「我的 3D 模型」分類新增家具。', 'Imported successfully. Available in "My 3D Models" category.'));}
     catch(e){text(status,tr('匯入失敗：', 'Import failed: ')+e.message);}
   };
-  async function renderList(){const entries=await getAllModels(),host=overlay?.querySelector('.f5-list');if(!host)return;host.replaceChildren();
+  async function renderList(){const entries=await listModelMeta(),host=overlay?.querySelector('.f5-list');if(!host)return;host.replaceChildren();
     if(!entries.length){host.textContent=tr('尚無自訂模型', 'No custom models yet');return;}
     for(const entry of entries){const row=document.createElement('div');row.className='f5-row';const label=document.createElement('span');label.textContent=`${entry.name} · ${entry.width}×${entry.depth}×${entry.height} mm · ${(entry.bytes/1024/1024).toFixed(1)} MB`;
       const remove=document.createElement('button');remove.type='button';remove.textContent=tr('刪除', 'Delete');remove.onclick=async()=>{if(!confirm(tr(`確定刪除「${entry.name}」？已放置的家具將失去模型。`, `Delete "${entry.name}"? Placed furniture will lose its model.`)))return;await deleteModel(entry.id);invalidateModelCache(entry.id);await refreshModelCatalog(LIB);onChange?.();renderList();};row.append(label,remove);host.append(row);}
