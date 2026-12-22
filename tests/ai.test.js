@@ -6,6 +6,7 @@ import { addFurniture, inspectPlan, furnishRoom } from '../src/ai/planTools.js';
 import { planLocally } from '../src/ai/localPlanner.js';
 import { compileCompactPlan, exportCompactPlan } from '../src/ai/compilePlan.js';
 import { apartmentSpec } from '../src/ai/blankPlan.js';
+import { houseShape } from '../src/ai/taste.js';
 import { retrievePlanKnowledge } from '../src/ai/planRag.js';
 import { applyModelPayload } from '../src/ai/planLang.js';
 import { createLayoutStore } from '../server/layoutStore.js';
@@ -30,7 +31,7 @@ test('adding a toilet places it in the bathroom', () => {
   const result = addFurniture(project, { type: 'toilet' });
   assert.equal(result.ok, true);
   assert.equal(project.furniture.filter(item => item.type === 'toilet').length, before + 1);
-  const bath = inspectPlan(project).rooms.find(room => room.id === 'bath' || /卫|浴/.test(room.name));
+  const bath = inspectPlan(project).rooms.find(room => room.id === 'bath' || /bath/i.test(room.name));
   assert.ok(bath);
   assert.ok(bath.furniture.some(item => item.type === 'toilet'));
 });
@@ -147,6 +148,7 @@ test('compiles a compact JSON plan with rooms, labels and millimetre sizes', () 
 
 test('blank plan can create rooms and place a toilet immediately', () => {
   const created = planLocally('crée un plan 2 chambres', emptyPlan(), { loadLayout, locale: 'fr' });
+  assert.equal(houseShape(created.project).square, false);
   assert.ok(created.project.architecture.rooms.length >= 4);
   assert.ok(created.project.furniture.some(item => item.type === 'bed'));
   const items = created.project.furniture.filter(item => !/window|door/.test(item.type));
@@ -174,7 +176,7 @@ test('adding a bedroom creates a bedroom instead of a bed', () => {
   const result = planLocally('add a bedroom', project, { loadLayout, locale: 'en' });
   assert.doesNotMatch(result.reply, /added: bed/i);
   assert.ok(inspectPlan(result.project).roomCount >= beforeRooms);
-  assert.ok(result.project.architecture.rooms.some(room => /bed|chambre|卧|臥|master|主/i.test(`${room.id} ${room.name}`)));
+  assert.ok(result.project.architecture.rooms.some(room => /bed|chambre|master/i.test(`${room.id} ${room.name}`)));
 });
 
 test('RAG retrieves planner rules for blank-plan creation', () => {
@@ -343,4 +345,20 @@ test('a liked furniture command is not treated as taste', () => {
   const result = planLocally('ajoute un beau canapé', sample(), { loadLayout, locale: 'fr' });
   assert.ok(result.project.furniture.some(item => item.type === 'sofa'));
   assert.notEqual(result.mood, 'delight');
+});
+
+test('new homes default to a non-square plan, while a square house stays available', () => {
+  const generated = planLocally('crée une maison 3 chambres', emptyPlan(), { loadLayout, locale: 'fr' });
+  assert.equal(houseShape(generated.project).square, false);
+  assert.ok(generated.project.architecture.rooms.some(room => room.id === 'balcony' || /balcon/i.test(room.name)));
+  const square = planLocally('crée une maison carrée 2 chambres', emptyPlan(), { loadLayout, locale: 'fr' });
+  assert.equal(houseShape(square.project).square, true);
+});
+
+test('refusing a square house works even without the words n aime pas', () => {
+  for (const phrase of ['je ne veux pas une maison carrée', 'ne pas mettre la maison en carrée', 'fais une maison pas carrée', 'évite le carré']) {
+    const result = planLocally(phrase, emptyPlan(), { loadLayout, locale: 'fr' });
+    assert.equal(houseShape(result.project).square, false, phrase);
+    assert.ok(result.project.architecture.rooms.length >= 5, phrase);
+  }
 });

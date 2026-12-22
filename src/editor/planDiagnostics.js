@@ -12,8 +12,8 @@ export function collectPlanIssues(furniture = [], walls = [], { clearance = 600,
       if (seen.has(key)) continue;
       seen.add(key);
       issues.push({id:key, kind:hit.type, severity:hit.severity, furnitureId:f.id, otherId:other?.id ?? null,
-        title:hit.severity === 'collision' ? '物件重疊' : '家具間距不足',
-        detail:hit.type === 'wall' ? '家具與牆體重疊' : `${f.name||f.type} / ${other?.name||other?.type||'家具'} · 間距 ${Math.round(hit.distance)} mm`,
+        title:hit.severity === 'collision' ? 'Object Overlap' : 'Insufficient Clearance',
+        detail:hit.type === 'wall' ? 'Furniture overlaps a wall' : `${f.name||f.type} / ${other?.name||other?.type||'Furniture'}  · gap ${Math.round(hit.distance)} mm`,
         x:(Number(f.cx)+Number(other?.cx ?? f.cx))/2, y:(Number(f.cy)+Number(other?.cy ?? f.cy))/2,
         distance:hit.distance, required:hit.required});
     }
@@ -30,7 +30,7 @@ export function collectPlanIssues(furniture = [], walls = [], { clearance = 600,
     const distance=polygonDistance(polygonForFurniture(a),polygonForFurniture(b));
     if(distance >= walkway || distance < clearance)continue;
     issues.push({id:`path:${key}`,kind:'walkway',severity:'advisory',furnitureId:a.id,otherId:b.id,
-      title:'可能的狹窄通道',detail:`${a.name||a.type} / ${b.name||b.type} · 淨距約 ${Math.round(distance)} mm（建議 ${walkway} mm）`,
+      title:'Possible Narrow Passage',detail:`${a.name||a.type} / ${b.name||b.type} · clearance about ${Math.round(distance)} mm (recommended ${walkway} mm)`,
       x:(a.cx+b.cx)/2,y:(a.cy+b.cy)/2,distance,required:walkway});
   }
   return issues;

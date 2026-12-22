@@ -1,4 +1,4 @@
-/** F3 家具批次排列：輸入不可變，回傳位置變更，單位 mm。 */
+/** F3 furniture batch arrange: inputs stay immutable; return position changes in mm. */
 export function furnitureBounds(f){
  const a=(f.rot||0)*Math.PI/180,c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a));
  const hx=(f.w*c+f.d*s)/2,hy=(f.w*s+f.d*c)/2;

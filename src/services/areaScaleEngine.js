@@ -3,7 +3,7 @@
 export function parseAreaLabels(text) {
   const s=String(text||'').replace(/\u00a0/g,' ').replace(/[，]/g,',').replace(/[Ｏ〇]/g,'0');
   const out=[];
-  const re=/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:m\s*[²2]|㎡|m\s*\^\s*2)\s*(?:\/|／|\||\s)*\s*(?:(\d{1,3}(?:[.,]\d{1,2})?)\s*坪)?/gi;
+  const re=/(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:m\s*[²2]|㎡|m\s*\^\s*2)\s*(?:\/|／|\||\s)*\s*(?:(\d{1,3}(?:[.,]\d{1,2})?)\s*ping)?/gi;
   let match;
   while((match=re.exec(s))){
     const squareMetres=Number(match[1].replace(',','.'));
@@ -17,7 +17,7 @@ export function parseAreaLabels(text) {
 }
 export function findAreaLabels(words,rawText='') {
   const blocks=[String(rawText||'')];
-  // OCR commonly splits the number, m² and 坪 into separate tokens.
+  // OCR commonly splits the number, m² and ping into separate tokens.
   for(const w of words||[]){if(w?.text)blocks.push(w.text);}
   const fromText=parseAreaLabels(blocks[0]);
   if(fromText.length>=2)return fromText;
@@ -71,5 +71,5 @@ export function estimateScaleFromRoomAreas(image,labels){
   // No constant can make this exact; present a conservative *estimated* calibration.
   const mmPerPixel=1000*Math.sqrt(area/footprint.pixels);
   if(!Number.isFinite(mmPerPixel)||mmPerPixel<.3||mmPerPixel>80)return null;
-  return {mmPerPixel,estimated:true,areas:labels.length,totalSquareMetres:area,footprintPixels:footprint.pixels,coverage:footprint.coverage,uncertainty:'約 ±15～25%，依牆體與未標面積而異'};
+  return {mmPerPixel,estimated:true,areas:labels.length,totalSquareMetres:area,footprintPixels:footprint.pixels,coverage:footprint.coverage,uncertainty:'About ±15–25%, depending on walls and unlabeled areas'};
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHistoryManager} from '../src/editor/historyManager.js';
 import {area, perim, bbox, aabb, norm, ping} from '../src/editor/planMetrics.js';
 
-test('編輯與 Undo/Redo 恢復狀態', () => {
+test('Edit and Undo/Redo restore state', () => {
   const history=createHistoryManager();
   const state={furniture:[{id:'a',cx:100}],rooms:{}};
   const before=history.snapshot(state);
@@ -15,7 +15,7 @@ test('編輯與 Undo/Redo 恢復狀態', () => {
   assert.equal(redone.furniture[0].cx,200);
 });
 
-test('無變化的操作不新增紀錄且保留重做',()=>{
+test('No-op operations do not add history and keep redo',()=>{
   const history=createHistoryManager();
   const state={x:1};
   history.execute(state,s=>s.x++);
@@ -24,7 +24,7 @@ test('無變化的操作不新增紀錄且保留重做',()=>{
   assert.equal(history.canRedo,true);
 });
 
-test('修改後分支清除 redo',()=>{
+test('A new edit branch clears redo',()=>{
   const history=createHistoryManager();
   const state={x:0};
   history.execute(state,s=>s.x++);
@@ -33,7 +33,7 @@ test('修改後分支清除 redo',()=>{
   assert.equal(history.canRedo,false);
 });
 
-test('歷史上限確實裁切最早操作',()=>{
+test('History limit actually drops the oldest operations',()=>{
   const h=createHistoryManager({limit:2});
   const state={x:0};
   for(let i=0;i<4;i++)h.execute(state,s=>s.x++);
@@ -41,7 +41,7 @@ test('歷史上限確實裁切最早操作',()=>{
   assert.equal(h.undo(h.undo(state)).x,2);
 });
 
-test('操作例外不會污染歷史並回傳復原狀態',()=>{
+test('An operation exception does not pollute history and restores state',()=>{
   const h=createHistoryManager();
   const original={x:1};
   const r=h.execute(original,s=>{s.x=99;throw Error('failed');});
@@ -51,7 +51,7 @@ test('操作例外不會污染歷史並回傳復原狀態',()=>{
   assert.equal(r.error.message,'failed');
 });
 
-test('空歷史與清空狀態',()=>{
+test('Empty history and cleared state',()=>{
   const h=createHistoryManager();
   assert.equal(h.undo({}),null);
   assert.equal(h.redo({}),null);
@@ -60,7 +60,7 @@ test('空歷史與清空狀態',()=>{
   assert.equal(h.canUndo,false);
 });
 
-test('面積、周長、邊界、旋轉邊界數值維持一致',()=>{
+test('Area, perimeter, bounds and rotated bounds stay consistent',()=>{
   const square=[[0,0],[2000,0],[2000,2000],[0,2000]];
   assert.equal(area(square),4);
   assert.equal(perim(square),8);

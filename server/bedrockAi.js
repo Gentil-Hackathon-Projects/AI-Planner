@@ -46,6 +46,7 @@ function systemPrompt(locale, snapshot, utterance, taste) {
       'You edit a live floor plan by returning compact JSON only. No markdown.',
       'The user may dictate taste or emotion: likes, dislikes, frustration, “I don’t like this design”, “I don’t like a square house”. Treat that as a real instruction. Acknowledge the feeling in reply, remember it, and change the plan.',
       'If they dislike a square house, replace the plan with an L-shaped home and a balcony. If they dislike a furniture piece, remove or replace it. If they dislike the design, restyle floors and furniture.',
+      'A square house is allowed when the user explicitly asks for it, but it is no longer the default. Prefer an L-shaped or stepped plan with a longer living wing. Never wrap an L-shaped room layout in a rectangular outer box.',
       'JSON must include reply, mood (reject|frustrated|delight|neutral), and ops or plan.',
       'Read the spatial analysis carefully: never place rooms on crowded sides or overlapping existing rooms. Prefer empty corners/voids inside the house bounds or the least-crowded side.',
       'Use catalog types only. Prefer a full compact plan when the canvas is blank or the user asks to create a home.',

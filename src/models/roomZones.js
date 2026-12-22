@@ -1,4 +1,4 @@
-// 從既有房間裁掉新地坪所佔範圍，避免陽台／自訂空間重複計坪。
+// Subtract the new floor from existing rooms so balcony / custom space is not counted twice.
 function clip(poly, axis, edge, positive) {
   const result=[];
   for(let i=0;i<poly.length;i++){

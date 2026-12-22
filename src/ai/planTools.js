@@ -58,15 +58,15 @@ function roomMatchesKind(room, kind) {
   const hay = foldName(`${room.id} ${room.name}`);
   const aliases = ROOM_ALIASES[kind] || [];
   if (aliases.some(alias => hay.includes(foldName(alias)))) return true;
-  if (kind === 'bath') return /bath|bain|卫|衛|浴|wc|toilet/.test(hay);
-  if (kind === 'master') return /master|principal|parental|主卧|主臥/.test(hay);
-  if (kind === 'bedroom') return /bed|卧|臥|房|chambre|kid|child|主/.test(hay) && !/bath|bain|卫|衛|浴/.test(hay);
-  if (kind === 'living') return /living|客厅|客廳|salon/.test(hay);
-  if (kind === 'dining') return /dining|manger|餐厅|餐廳/.test(hay);
-  if (kind === 'kitchen') return /kitchen|厨|廚|cuisine/.test(hay);
-  if (kind === 'balcony') return /balcony|阳台|陽台|balcon/.test(hay);
-  if (kind === 'foyer') return /foyer|entry|entree|玄关|玄關|hall/.test(hay);
-  if (kind === 'study') return /study|office|bureau|书房|書房/.test(hay);
+  if (kind === 'bath') return /bath|bain|wc|toilet/.test(hay);
+  if (kind === 'master') return /master|principal|parental|master bedroom|master bedroom/.test(hay);
+  if (kind === 'bedroom') return /bed|chambre|kid|child/.test(hay) && !/bath|bain/.test(hay);
+  if (kind === 'living') return /living|living room|living room|salon/.test(hay);
+  if (kind === 'dining') return /dining|manger|dining room|dining/.test(hay);
+  if (kind === 'kitchen') return /kitchen|cuisine/.test(hay);
+  if (kind === 'balcony') return /balcony|balcony|balcony|balcon/.test(hay);
+  if (kind === 'foyer') return /foyer|entry|entree|foyer|foyer|hall/.test(hay);
+  if (kind === 'study') return /study|office|bureau|study|study/.test(hay);
   return false;
 }
 

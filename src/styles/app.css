@@ -303,25 +303,25 @@ main {
 
 .plan-busy {
   position: absolute;
-  left: 14px;
-  bottom: 58px;
+  top: 14px;
+  right: 14px;
   z-index: 12;
-  width: 30px;
-  height: 30px;
+  width: 42px;
+  height: 42px;
   display: grid;
   place-items: center;
   border-radius: 999px;
   background: var(--accent-soft);
   border: 1px solid var(--accent);
-  box-shadow: 0 0 0 4px rgba(10, 132, 255, 0.28), 0 0 18px rgba(10, 132, 255, 0.55), var(--shadow-md);
+  box-shadow: 0 0 0 5px rgba(10, 132, 255, 0.28), 0 0 22px rgba(10, 132, 255, 0.55), var(--shadow-md);
   pointer-events: none;
 }
 
 .plan-busy-ring {
-  width: 14px;
-  height: 14px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.22);
+  border: 2.5px solid rgba(255, 255, 255, 0.22);
   border-top-color: #7ec2ff;
   border-right-color: var(--accent-hover);
   animation: plan-busy-spin 0.7s linear infinite;
@@ -333,7 +333,7 @@ main {
 
 .scalebar {
   position: absolute;
-  left: 14px;
+  left: 70px;
   bottom: 14px;
   background: var(--panel);
   backdrop-filter: blur(16px) saturate(180%);
@@ -1018,7 +1018,6 @@ main.animating #hint3d {
 .studio-tool-rail [data-tip]:focus-visible::after {
   content: attr(data-tip);
   position: absolute;
-  right: calc(100% + 10px);
   top: 50%;
   transform: translateY(-50%);
   z-index: 180;
@@ -1032,6 +1031,16 @@ main.animating #hint3d {
   white-space: nowrap;
   pointer-events: none;
   box-shadow: var(--shadow-md);
+}
+
+.studio-sidebar [data-tip]:hover::after,
+.studio-sidebar [data-tip]:focus-visible::after {
+  right: calc(100% + 10px);
+}
+
+.studio-tool-rail [data-tip]:hover::after,
+.studio-tool-rail [data-tip]:focus-visible::after {
+  left: calc(100% + 10px);
 }
 
 .studio-tool-rail [data-tip] {
@@ -1320,9 +1329,9 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 }
 
 .studio-popover-arrange {
-  right: calc(100% + 10px);
+  left: calc(100% + 10px);
   top: 0;
-  left: auto;
+  right: auto;
   width: 290px;
 }
 
@@ -1384,15 +1393,16 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 /* ---------- Floating 2D Tool Rail ---------- */
 .studio-tool-rail {
   position: fixed;
-  right: 70px;
+  left: 14px;
+  right: auto;
   top: 14px;
-  width: 64px;
+  width: 48px;
   z-index: 18;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px;
+  gap: 2px;
+  padding: 4px;
   background: rgba(28, 28, 30, 0.90);
   backdrop-filter: blur(22px) saturate(180%);
   -webkit-backdrop-filter: blur(22px) saturate(180%);
@@ -1410,13 +1420,19 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 }
 
 .studio-tool-rail .btn {
-  width: 38px;
-  height: 38px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 8px;
   color: var(--ink);
+}
+
+.studio-tool-rail .btn .app-icon,
+.studio-tool-rail .studio-rail-lg .app-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .studio-tool-rail .btn.on {
@@ -1426,9 +1442,9 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 }
 
 .studio-tool-rail .studio-rail-lg {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
 }
 
 .studio-tool-rail .studio-rail-lg.danger {
@@ -1446,8 +1462,8 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 
 .furniture-catalog {
   position: fixed;
-  left: 14px;
-  top: 64px;
+  left: 70px;
+  top: 58px;
   bottom: 92px;
   width: 252px;
   z-index: 17;
@@ -1594,8 +1610,8 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 
 @media (max-width: 720px) {
   .furniture-catalog {
-    left: 8px;
-    right: 140px;
+    left: 68px;
+    right: 64px;
     top: auto;
     bottom: 44px;
     width: auto;
@@ -1604,10 +1620,10 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 }
 
 .studio-rail-sep {
-  width: 22px;
+  width: 16px;
   height: 1px;
   background: var(--line);
-  margin: 2px 0;
+  margin: 1px 0;
 }
 
 .studio-rail-sep-v {
@@ -1621,7 +1637,7 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
 .studio-zoom-pill {
   position: fixed;
   top: 14px;
-  left: 14px;
+  left: 70px;
   z-index: 18;
   display: flex;
   align-items: center;
@@ -1700,11 +1716,12 @@ body.m3d .studio-sidebar #viewSeg .btn[data-view="2d"] {
     display: none;
   }
   .studio-tool-rail {
-    right: 64px;
+    left: 12px;
+    right: auto;
     top: 12px;
   }
   .studio-zoom-pill {
-    left: 12px;
+    left: 68px;
     top: 12px;
   }
   .studio-3d-pill {

@@ -1,4 +1,4 @@
-[English](README.md) · [简体中文](README_zh.md) · [繁體中文](README_zh-TW.md) · [日本語](README_ja.md) · **한국어** · [Türkçe](README_tr.md) · [Русский](README_ru.md) · [Tiếng Việt](README_vi.md) · [ไทย](README_th.md) · [Deutsch](README_de.md) · [Español](README_es.md) · [Français](README_fr.md) · [Українська](README_uk.md) · [Polski](README_pl.md) · [Português (Brasil)](README_pt-BR.md) · [العربية](README_ar.md) · [فارسی](README_fa.md) · [Bahasa Indonesia](README_id.md) · [Italiano](README_it.md) · [Ελληνικά](README_el.md)
+[English](README.md) · [Chinese (Simplified)](README_zh.md) · [Chinese (Traditional)](README_zh-TW.md) · [日本語](README_ja.md) · **한국어** · [Türkçe](README_tr.md) · [Русский](README_ru.md) · [Tiếng Việt](README_vi.md) · [ไทย](README_th.md) · [Deutsch](README_de.md) · [Español](README_es.md) · [Français](README_fr.md) · [Українська](README_uk.md) · [Polski](README_pl.md) · [Português (Brasil)](README_pt-BR.md) · [العربية](README_ar.md) · [فارسی](README_fa.md) · [Bahasa Indonesia](README_id.md) · [Italiano](README_it.md) · [Ελληνικά](README_el.md)
 
 # FloorPlan 3D — 2D/3D 평면도 편집기
 
@@ -55,7 +55,7 @@ src/editor/       SVG floor plan and command/history engine
 src/scenes/       Three.js renderer
 src/layouts/      One to four bedroom presets and empty plan
 src/services/     Versions, estimates, project storage
-src/i18n/         20 locale dictionaries and selection state
+src/i18n/         English catalog and locale state
 tests/            Node tests
 ```
 
@@ -71,7 +71,7 @@ Contributions and translation fixes are welcome. Run `npm run test:architecture`
 [![Buy Me a Coffee](<../assets/buy-me-a-coffee.png>)](https://www.buymeacoffee.com/ecy88214)
 
 
-## License / 授權
+## License
 
 MIT License. See [LICENSE](../../LICENSE). Third-party assets may carry separate licenses.
 

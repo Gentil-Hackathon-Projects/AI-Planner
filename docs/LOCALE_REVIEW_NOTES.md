@@ -6,7 +6,7 @@ Before declaring a language complete:
 1. Translate every English-identical nontechnical entry in `docs/LOCALIZATION_AUDIT.md`.
 2. Check all Ribbon tabs, overview panel, furniture library, tooltips, dialogs, admin view, User Guide and Guided Tour.
 3. Verify switching English → Simplified Chinese → Traditional Chinese → English without inconsistent labels.
-4. Confirm localized terms and simplified/traditional glyph usage with fluent reviewers.
+4. Confirm that the `zh` and `zh-TW` catalogs currently show the English copy.
 5. Run `npm run test:i18n`, `npm run test:architecture`, `npm run build` and browser screenshot regression tests.
 
 Note that English-identical values may be valid for technical names, and untranslated values may differ due to script or terminology. The audit is a triage tool, not a translation certification.

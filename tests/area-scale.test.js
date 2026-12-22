@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseAreaLabels,findAreaLabels,estimateScaleFromRoomAreas} from '../src/services/areaScaleEngine.js';
 test('room area annotations and ping conversions',()=>{
- const areas=parseAreaLabels('主臥室 10.15 m² / 3.07 坪 衛浴 3.96 m2 / 1.20 坪 廚房 4.52㎡/1.37坪');
+ const areas=parseAreaLabels('Master Bedroom 10.15 m² / 3.07 ping Bath 3.96 m2 / 1.20 ping Kitchen 4.52㎡/1.37ping');
  assert.equal(areas.length,3);
  assert.equal(areas[0].squareMetres,10.15);
 });
 test('reject inconsistent ping number',()=>{
- assert.equal(parseAreaLabels('10.15 m² / 10.15 坪').length,0);
+ assert.equal(parseAreaLabels('10.15 m² / 10.15 ping').length,0);
 });
 test('fallback OCR tokens extracted from word list',()=>{
- const words=['10.15','m²','/','3.07','坪','12.23','m2','/','3.70','坪'].map(text=>({text}));
+ const words=['10.15','m²','/','3.07','ping','12.23','m2','/','3.70','ping'].map(text=>({text}));
  assert.equal(findAreaLabels(words,'').length,2);
 });
 test('no dimension info never invents a scale',()=>{

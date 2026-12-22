@@ -1,4 +1,4 @@
-[English](README.md) · [简体中文](README_zh.md) · [繁體中文](README_zh-TW.md) · [日本語](README_ja.md) · [한국어](README_ko.md) · [Türkçe](README_tr.md) · [Русский](README_ru.md) · [Tiếng Việt](README_vi.md) · **ไทย** · [Deutsch](README_de.md) · [Español](README_es.md) · [Français](README_fr.md) · [Українська](README_uk.md) · [Polski](README_pl.md) · [Português (Brasil)](README_pt-BR.md) · [العربية](README_ar.md) · [فارسی](README_fa.md) · [Bahasa Indonesia](README_id.md) · [Italiano](README_it.md) · [Ελληνικά](README_el.md)
+[English](README.md) · [Chinese (Simplified)](README_zh.md) · [Chinese (Traditional)](README_zh-TW.md) · [日本語](README_ja.md) · [한국어](README_ko.md) · [Türkçe](README_tr.md) · [Русский](README_ru.md) · [Tiếng Việt](README_vi.md) · **ไทย** · [Deutsch](README_de.md) · [Español](README_es.md) · [Français](README_fr.md) · [Українська](README_uk.md) · [Polski](README_pl.md) · [Português (Brasil)](README_pt-BR.md) · [العربية](README_ar.md) · [فارسی](README_fa.md) · [Bahasa Indonesia](README_id.md) · [Italiano](README_it.md) · [Ελληνικά](README_el.md)
 
 # FloorPlan 3D — โปรแกรมออกแบบแปลน 2D/3D
 
@@ -29,7 +29,7 @@
 
 - Run the editor without signing in. Select one-to-four-bedroom layouts or a blank plan; draw and edit walls, position doors and windows, and arrange furniture.
 - Switch between 2D plans and 3D scenes, adjust materials and lighting, compare design versions, and export plans and estimates locally.
-- The interface has a 20-language selector. Core labels are translated; remaining advanced controls fall back to English or legacy copy while translations are completed.
+- The interface is English only for now.
 
 ## เริ่มต้นใช้งาน
 
@@ -54,7 +54,7 @@ src/editor/       SVG floor plan and command/history engine
 src/scenes/       Three.js renderer
 src/layouts/      One to four bedroom presets and empty plan
 src/services/     Versions, estimates, project storage
-src/i18n/         20 locale dictionaries and selection state
+src/i18n/         English catalog and locale state
 tests/            Node tests
 ```
 
@@ -70,7 +70,7 @@ Contributions and translation fixes are welcome. Run `npm run test:architecture`
 [![Buy Me a Coffee](<../assets/buy-me-a-coffee.png>)](https://www.buymeacoffee.com/ecy88214)
 
 
-## License / 授權
+## License
 
 MIT License. See [LICENSE](../../LICENSE). Third-party assets may carry separate licenses.
 

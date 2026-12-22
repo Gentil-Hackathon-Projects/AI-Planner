@@ -1,4 +1,4 @@
-/** 建築幾何的純函式。單位一律為 mm。 */
+/** Pure architecture geometry helpers. Units are always mm. */
 export const EPSILON = 0.001;
 export function length(start, end) { return Math.hypot(end.x-start.x, end.y-start.y); }
 export function pointAt(segment, distance) {

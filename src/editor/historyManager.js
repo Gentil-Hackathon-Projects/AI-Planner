@@ -1,4 +1,4 @@
-/** 純資料歷史引擎：與 Vue、DOM、Three.js 無耦合。 */
+/** Pure data history engine with no Vue, DOM or Three.js coupling. */
 export function createHistoryManager({limit = 150, serialize = JSON.stringify, deserialize = JSON.parse} = {}) {
   if (!Number.isInteger(limit) || limit < 1) throw new RangeError('limit must be a positive integer');
   const undoEntries = [];
@@ -18,7 +18,7 @@ export function createHistoryManager({limit = 150, serialize = JSON.stringify, d
     execute(current, change) {
       if (typeof change !== 'function') throw new TypeError('change must be a function');
       const before = capture(current);
-      // 操作失敗時不新增歷史；若已變更資料，還原原始狀態。
+      // Failed operations do not add history; if data already changed, restore the original state.
       try { change(current); }
       catch (error) { return {value: deserialize(before), changed: false, error}; }
       return {value:current, changed:record(before,current)};
@@ -41,7 +41,7 @@ export function createHistoryManager({limit = 150, serialize = JSON.stringify, d
     get canRedo() { return redoEntries.length > 0; },
     get undoCount() { return undoEntries.length; },
     get redoCount() { return redoEntries.length; },
-    // 沿用既有 UI 的 history.length 讀取方式，禁止直接修改堆疊。
+    // Keep the existing UI history.length read path; do not mutate the stack directly.
     undoEntries,
     redoEntries
   };

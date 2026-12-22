@@ -1,8 +1,8 @@
 /**
- * Architecture Engine v1 相容層。
- * 舊牆陣列：[x0,y0,x1,y1,'b'|'e'|'n'|'low']，保留原貌供既有 SVG/Three.js 使用。
- * 新牆資料使用中心線+厚度+唯一 ID，可表示任意方向。
- * 注意：第一階段仍以 legacy walls 為編輯來源，保存時同步產生 wallSegments。
+ * Architecture Engine v1 compatibility layer.
+ * Legacy wall array: [x0,y0,x1,y1,'b'|'e'|'n'|'low'], kept for existing SVG/Three.js.
+ * New wall data uses centerline + thickness + unique ID and can represent any direction.
+ * Note: phase 1 still edits legacy walls and writes wallSegments on save.
  */
 import {length} from '../core/geometry.js';
 const kinds={b:'structural',e:'exterior',n:'partition',low:'low'};
@@ -11,9 +11,9 @@ const round=v=>Math.round(v*1000)/1000;
 export function signatureOfWall(w){return [round(w[0]),round(w[1]),round(w[2]),round(w[3]),w[4]||'n'].join(':');}
 function wallId(){return `wall-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;}
 export function legacyWallToSegment(w, previous){
-  if (!Array.isArray(w) || w.length<4 || !w.slice(0,4).every(Number.isFinite)) throw new TypeError('無效的舊版牆體座標');
+  if (!Array.isArray(w) || w.length<4 || !w.slice(0,4).every(Number.isFinite)) throw new TypeError('Invalid legacy wall coordinates');
   const [x0,y0,x1,y1,k='n']=w;
-  if (x1<=x0 || y1<=y0) throw new RangeError('舊版牆體必須是非零面積矩形');
+  if (x1<=x0 || y1<=y0) throw new RangeError('Legacy walls must be non-zero-area rectangles');
   const horizontal=(x1-x0)>=(y1-y0);
   const segment={
     id:previous?.id || wallId(),
@@ -30,11 +30,11 @@ export function legacyWallToSegment(w, previous){
   return segment;
 }
 export function segmentToLegacyWall(s){
-  if (!s || !Number.isFinite(s.thickness)||s.thickness<=0 || length(s.start,s.end)<=0) throw new RangeError('無效的牆段');
+  if (!s || !Number.isFinite(s.thickness)||s.thickness<=0 || length(s.start,s.end)<=0) throw new RangeError('Invalid wall segment');
   const {start:a,end:b,thickness:t}=s;
   if (Math.abs(a.y-b.y)<0.001) return [Math.min(a.x,b.x),a.y-t/2,Math.max(a.x,b.x),a.y+t/2,legacyKinds[s.type]||s.legacyKind||'n'];
   if (Math.abs(a.x-b.x)<0.001) return [a.x-t/2,Math.min(a.y,b.y),a.x+t/2,Math.max(a.y,b.y),legacyKinds[s.type]||s.legacyKind||'n'];
-  throw new Error('斜牆不能轉成舊版矩形；請由新版繪圖器渲染');
+  throw new Error('Angled walls cannot convert to legacy rectangles; render them with the new renderer');
 }
 export function synchronizeWallSegments(walls,previous=[]){
   const buckets=new Map();

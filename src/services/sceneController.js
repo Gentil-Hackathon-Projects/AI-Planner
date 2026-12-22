@@ -1,4 +1,4 @@
-// 編輯器與延後載入的 Three.js 場景共用此介面，避免掛在 window 上。
+// Shared by the editor and the lazily loaded Three.js scene so nothing is hung on window.
 export let sceneController = null;
 export function registerScene(controller) {
   sceneController = controller;

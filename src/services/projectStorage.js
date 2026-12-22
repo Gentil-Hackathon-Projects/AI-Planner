@@ -4,7 +4,7 @@ const STORE = 'documents';
 const LEGACY = 'huxing-design-v1';
 export function openProjectDB(){
   return new Promise((resolve,reject)=>{
-    if(typeof indexedDB==='undefined')return reject(new Error('IndexedDB 不可使用'));
+    if(typeof indexedDB==='undefined')return reject(new Error('IndexedDB is unavailable'));
     const req=indexedDB.open(DB,1);
     req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};
     req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
@@ -16,7 +16,7 @@ async function operate(mode,fn){
     const tx=db.transaction(STORE,mode),store=tx.objectStore(STORE);
     const request=fn(store);let result;
     request.onsuccess=()=>{result=request.result};request.onerror=()=>reject(request.error);
-    tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('交易取消'));
+    tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error('Transaction cancelled'));
   });}finally{db.close()}
 }
 export const readDocument=key=>operate('readonly',store=>store.get(key));
@@ -37,10 +37,10 @@ export function queueProjectBackup(project){
 }
 export async function recoverProject(){
   for(const key of ['project:latest','project:backup']){
-    try{const data=await readDocument(key);if(data?.value&&Array.isArray(data.value.furniture))return data.value;}catch(e){console.warn('備份讀取失敗',e)}
+    try{const data=await readDocument(key);if(data?.value&&Array.isArray(data.value.furniture))return data.value;}catch(e){console.warn('Failed to read backup',e)}
   }
   return null;
 }
 export function saveLegacyProject(project){
-  try{localStorage.setItem(LEGACY,JSON.stringify(project));return true}catch(e){console.warn('localStorage 儲存失敗',e);return false}
+  try{localStorage.setItem(LEGACY,JSON.stringify(project));return true}catch(e){console.warn('localStorage save failed',e);return false}
 }

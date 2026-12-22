@@ -4,7 +4,7 @@
     {
       "id": "fmv5yxqlq2",
       "type": "bed",
-      "name": "雙人床 1.5m",
+      "name": "Double Bed 1.5m",
       "cx": 2330,
       "cy": 1040,
       "w": 1500,
@@ -15,7 +15,7 @@
   ],
   "rooms": {
     "space": {
-      "name": "開放空間",
+      "name": "Open Space",
       "mat": "tile800"
     }
   },
@@ -57,7 +57,7 @@
     "rooms": [
       {
         "id": "space",
-        "name": "開放空間",
+        "name": "Open Space",
         "poly": [
           [
             0,

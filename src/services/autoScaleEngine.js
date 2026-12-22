@@ -118,14 +118,14 @@ export async function recognizeDimensions(imageData){
    const existing=document.querySelector('script[data-floorplan-ocr]');
    if(existing){if(globalThis.Tesseract)return resolve();existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}
    const script=document.createElement('script');script.dataset.floorplanOcr='1';script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
-   script.onload=resolve;script.onerror=()=>reject(new Error('OCR 模組載入失敗'));document.head.appendChild(script);
+   script.onload=resolve;script.onerror=()=>reject(new Error('Failed to load OCR module'));document.head.appendChild(script);
   });
  }
- if(!globalThis.Tesseract?.createWorker)throw new Error('OCR 無法啟動');
+ if(!globalThis.Tesseract?.createWorker)throw new Error('OCR could not start');
  const worker=await globalThis.Tesseract.createWorker('eng');
  try{
   // Important: Tesseract.js 5 does NOT necessarily provide data.words without explicit output.
-  await worker.setParameters({tessedit_char_whitelist:'0123456789mMcC.ØΦ²/坪㎡ ',preserve_interword_spaces:'1'});
+  await worker.setParameters({tessedit_char_whitelist:'0123456789mMcC.ØΦ²/ping㎡ ',preserve_interword_spaces:'1'});
   const canvas=makeCanvas(imageData);
   const result=await worker.recognize(canvas,{}, {text:true,blocks:true,tsv:true});
   let words=normalizeOCRWords(result.data);

@@ -8,5 +8,5 @@ for (const id of ['ui.header.design.title','ui.keyboard.title','ui.user.guide','
  if (!en[id]) {console.error('Missing English key:',id);process.exitCode=1;}
 }
 const editor = load('src/editor/planEditor.js');
-if (editor.includes('${tr(`<section><h3>鍵盤快捷鍵')) {console.error('Legacy shortcuts translation detected');process.exitCode=1;}
+if (editor.includes('${tr(`<section><h3>Keyboard shortcuts')) {console.error('Legacy shortcuts translation detected');process.exitCode=1;}
 console.log('English locale and shortcut regression checks completed');

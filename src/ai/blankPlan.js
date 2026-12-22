@@ -3,6 +3,7 @@
 import { furnitureSpec, resolveFurnitureType, resolveRoomKind } from './furnitureCatalog.js';
 import { compileCompactPlan, defaultRoomFloor, defaultRoomSize } from './compilePlan.js';
 import { roomLabel } from './planLang.js';
+import { lShapeSpec, wantsSquarePlan } from './taste.js';
 
 function fold(value) {
   return String(value || '')
@@ -16,15 +17,15 @@ export function isBlankPlan(project) {
   if (rooms.length > 1) return false;
   if (!rooms.length) return true;
   const name = `${rooms[0]?.id || ''} ${rooms[0]?.name || ''} ${project?.rooms?.[rooms[0]?.id]?.name || ''}`;
-  if (/space|espace|ouvert|开放|開放/.test(fold(name))) return true;
+  if (/space|espace|ouvert|open|open/.test(fold(name))) return true;
   return project?.layoutType === 'empty' && rooms.length <= 1;
 }
 
 function bedroomCount(text) {
-  if (/\b(4|four|quatre)\b/.test(text) && /(chambre|bed|room|房)/.test(text)) return 4;
-  if (/\b(3|three|trois)\b/.test(text) && /(chambre|bed|room|房)/.test(text)) return 3;
-  if (/\b(2|two|deux)\b/.test(text) && /(chambre|bed|room|房)/.test(text)) return 2;
-  if (/\b(1|one|une|un)\b/.test(text) && /(chambre|bed|room|房)/.test(text)) return 1;
+  if (/\b(4|four|quatre)\b/.test(text) && /(chambre|bed|room)/.test(text)) return 4;
+  if (/\b(3|three|trois)\b/.test(text) && /(chambre|bed|room)/.test(text)) return 3;
+  if (/\b(2|two|deux)\b/.test(text) && /(chambre|bed|room)/.test(text)) return 2;
+  if (/\b(1|one|une|un)\b/.test(text) && /(chambre|bed|room)/.test(text)) return 1;
   if (/\bstudio\b/.test(text)) return 0;
   return 0;
 }
@@ -74,8 +75,40 @@ function tileApartment(bedrooms, locale) {
   return rooms;
 }
 
-export function apartmentSpec(bedrooms, locale = 'fr') {
+function studioSpec(locale = 'fr') {
+  const living = { w: 7600, d: 4200 };
+  const kitchen = defaultRoomSize('kitchen');
+  const bath = defaultRoomSize('bath');
+  return {
+    v: 1,
+    unit: 'mm',
+    rooms: [
+      { id: 'living', kind: 'living', label: roomLabel('living', locale), x: 0, y: 0, w: living.w, d: living.d, floor: 'wood' },
+      { id: 'kitchen', kind: 'kitchen', label: roomLabel('kitchen', locale), x: living.w + 120, y: 0, w: kitchen.w, d: kitchen.d, floor: defaultRoomFloor('kitchen') },
+      { id: 'bath', kind: 'bath', label: roomLabel('bath', locale), x: living.w + 120, y: kitchen.d + 120, w: Math.max(bath.w, kitchen.w), d: bath.d, floor: defaultRoomFloor('bath') },
+    ],
+    items: [
+      { type: 'sofa', room: 'living' },
+      { type: 'coffeetable', room: 'living' },
+      { type: 'tvstand', room: 'living' },
+      { type: 'counter', room: 'kitchen' },
+      { type: 'stove', room: 'kitchen' },
+      { type: 'ksink', room: 'kitchen' },
+      { type: 'fridge', room: 'kitchen' },
+      { type: 'shower', room: 'bath' },
+      { type: 'vanity', room: 'bath' },
+      { type: 'toilet', room: 'bath' },
+    ],
+    layoutType: 'empty',
+  };
+}
+
+export function apartmentSpec(bedrooms, locale = 'fr', options = {}) {
   const count = Math.max(0, Math.min(4, Number(bedrooms) || 0));
+  if (!options.square) {
+    if (!count) return studioSpec(locale);
+    return lShapeSpec(count, locale);
+  }
   const rooms = tileApartment(count, locale);
   const items = [
     { type: 'sofa', room: 'living' },
@@ -143,7 +176,7 @@ export function buildBlankPlan(utterance, locale = 'fr') {
   const beds = bedroomCount(text);
   if (wantsNewPlan(utterance) || (beds && /(chambre|bed|appart)/.test(text) && /(cree|creer|crée|créer|fais|genere|génère|nouveau|dessine)/.test(text))) {
     const studio = /\bstudio\b/.test(text) && !beds;
-    return compileCompactPlan(apartmentSpec(studio ? 0 : (beds || 2), locale), { locale });
+    return compileCompactPlan(apartmentSpec(studio ? 0 : (beds || 2), locale, { square: wantsSquarePlan(utterance) }), { locale });
   }
   return null;
 }

@@ -3,7 +3,7 @@ import { applyTool, findRooms, inspectPlan } from './planTools.js';
 import { applyModelPayload, applyOps, exportCompactPlan, extractJson } from './planLang.js';
 import { buildBlankPlan, ensureRoomForBlank, isBlankPlan, wantsNewPlan } from './blankPlan.js';
 import { parseSpatialHint } from './spatialPlanner.js';
-import { applyTaste, lShapeSpec } from './taste.js';
+import { applyTaste, lShapeSpec, wantsSquarePlan } from './taste.js';
 import { compileCompactPlan } from './compilePlan.js';
 
 function fold(value) {
@@ -27,11 +27,11 @@ function detectRoom(text, project) {
 }
 
 function detectLayout(text) {
-  if (/\b(empty|blank|vide|zero|空白)\b/.test(text) && /(plan|layout|pars|part|commence|vide)/.test(text)) return 'empty';
-  if (/\b(4|four|quatre)\b/.test(text) && /(bed|chambre|房)/.test(text)) return '4';
-  if (/\b(3|three|trois)\b/.test(text) && /(bed|chambre|房)/.test(text)) return '3';
-  if (/\b(2|two|deux)\b/.test(text) && /(bed|chambre|房)/.test(text)) return '2';
-  if (/\b(1|one|une|un)\b/.test(text) && /(bed|chambre|房)/.test(text)) return '1';
+  if (/\b(empty|blank|vide|zero|blank)\b/.test(text) && /(plan|layout|pars|part|commence|vide)/.test(text)) return 'empty';
+  if (/\b(4|four|quatre)\b/.test(text) && /(bed|chambre)/.test(text)) return '4';
+  if (/\b(3|three|trois)\b/.test(text) && /(bed|chambre)/.test(text)) return '3';
+  if (/\b(2|two|deux)\b/.test(text) && /(bed|chambre)/.test(text)) return '2';
+  if (/\b(1|one|une|un)\b/.test(text) && /(bed|chambre)/.test(text)) return '1';
   return '';
 }
 
@@ -60,11 +60,11 @@ export function planLocally(utterance, project, context = {}) {
     }
   }
 
-  if (/\b(undo|annule|annuler|復原|撤销)\b/.test(text)) {
+  if (/\b(undo|annule|annuler|undo|undo)\b/.test(text)) {
     run('undo', {});
     return reply(working, clientActions, notes, utterance, frenchUtterance(utterance) ? 'C\'est annulé.' : 'Undone.');
   }
-  if (/\b(redo|retablis|rétablir|重做)\b/.test(text)) {
+  if (/\b(redo|retablis|rétablir|redo)\b/.test(text)) {
     run('redo', {});
     return reply(working, clientActions, notes, utterance, frenchUtterance(utterance) ? 'C\'est rétabli.' : 'Redone.');
   }
@@ -80,7 +80,7 @@ export function planLocally(utterance, project, context = {}) {
   const generated = buildBlankPlan(utterance, locale);
   if (generated || wantsNewPlan(utterance)) {
     working = generated || buildBlankPlan(`crée un plan 2 chambres`, locale);
-    if ((context.taste?.dislikes || []).includes('square')) {
+    if ((context.taste?.dislikes || []).includes('square') && !wantsSquarePlan(utterance)) {
       const beds = (working.architecture?.rooms || []).filter(room => /bed|chambre|master/i.test(`${room.id} ${room.name}`)).length || 2;
       working = compileCompactPlan(lShapeSpec(beds, locale), { locale });
     }
@@ -89,7 +89,7 @@ export function planLocally(utterance, project, context = {}) {
   }
 
   const layout = detectLayout(text);
-  if (layout && /(switch|change|passe|passer|layout|plan|房|chambre|vide|zero)/.test(text)) {
+  if (layout && /(switch|change|passe|passer|layout|plan|chambre|vide|zero)/.test(text)) {
     run('switch_layout', { layoutType: layout });
     if (layout === 'empty') {
       working.furniture = (working.furniture || []).filter(item => /^(window|door)/.test(item.type || ''));
@@ -109,7 +109,7 @@ export function planLocally(utterance, project, context = {}) {
 
   const room = detectRoom(utterance, working);
   const finish = resolveFinish(utterance);
-  if (finish && /(floor|sol|finish|parquet|carrelage|地板|地面)/.test(text)) {
+  if (finish && /(floor|sol|finish|parquet|carrelage|floor|floor)/.test(text)) {
     run('set_room_finish', { room, finish });
   }
 
@@ -118,21 +118,21 @@ export function planLocally(utterance, project, context = {}) {
     if (labelMatch) run('rename_room', { room, name: labelMatch[1].trim() });
   }
 
-  if (/(clear|empty|vide|vider|refais|redo the|change everything|tout changer|全部清|清空)/.test(text) && /(furniture|meuble|plan|piece|pièce|room|salon|tout|everything|全部)/.test(text)) {
-    run('clear_furniture', { room: /(tout|everything|plan|全部)/.test(text) ? '' : room });
+  if (/(clear|empty|vide|vider|refais|redo the|change everything|tout changer|clear all|clear)/.test(text) && /(furniture|meuble|plan|piece|pièce|room|salon|tout|everything)/.test(text)) {
+    run('clear_furniture', { room: /(tout|everything|plan)/.test(text) ? '' : room });
   }
 
-  if (/(furnish|meuble|amenage|aménage|equipe|équipe|布置)/.test(text) && room) {
+  if (/(furnish|meuble|amenage|aménage|equipe|équipe|furnish)/.test(text) && room) {
     run('furnish_room', { room, replace: /(replace|refais|redo)/.test(text) });
   }
 
   const types = resolveFurnitureTypes(utterance);
   const type = types[0] || null;
   const roomKind = resolveRoomKind(utterance);
-  const wantsRemove = /(remove|delete|enleve|enlève|supprime|retire|去掉|删除|刪除)/.test(text);
-  const wantsMove = /(move|deplace|déplace|mets .* dans|移到|搬)/.test(text);
+  const wantsRemove = /(remove|delete|enleve|enlève|supprime|retire|remove|delete|delete)/.test(text);
+  const wantsMove = /(move|deplace|déplace|mets .* dans|move to)/.test(text);
   const wantsDislike = /(n aime pas|n'aime pas|deteste|hate|don't like|dislike)/.test(text);
-  const wantsAdd = !wantsDislike && (/(add|ajoute|ajouter|place|mets|mettre|rajoute|加|放)/.test(text) || (!wantsRemove && !wantsMove && types.length > 0));
+  const wantsAdd = !wantsDislike && (/(add|ajoute|ajouter|place|mets|mettre|rajoute)/.test(text) || (!wantsRemove && !wantsMove && types.length > 0));
   const preparedBlank = notes.some(note => note?.prepared);
 
   if (!preparedBlank && !type && roomKind && wantsAdd) {

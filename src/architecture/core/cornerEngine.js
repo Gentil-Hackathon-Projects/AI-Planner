@@ -1,5 +1,5 @@
 import {segmentFootprint} from './geometry.js';
-/** 端點吸附：牆中心線端點是唯一接合座標（mm）。 */
+/** Endpoint snap: wall centerline endpoints are the only join coordinates (mm). */
 export function snapEndpoint(point, legacyWalls=[], angledWalls=[], tolerance=120, skip=-1){
   const endpoints=[];
   legacyWalls.forEach(w=>{const horizontal=(w[2]-w[0])>=(w[3]-w[1]);if(horizontal)endpoints.push({x:w[0],y:(w[1]+w[3])/2},{x:w[2],y:(w[1]+w[3])/2});else endpoints.push({x:(w[0]+w[2])/2,y:w[1]},{x:(w[0]+w[2])/2,y:w[3]});});
@@ -9,7 +9,7 @@ export function snapEndpoint(point, legacyWalls=[], angledWalls=[], tolerance=12
   return {...closest};
 }
 function intersection(a,v,b,w){const d=v.x*w.y-v.y*w.x;if(Math.abs(d)<1e-7)return null;const s=((b.x-a.x)*w.y-(b.y-a.y)*w.x)/d;return {x:a.x+s*v.x,y:a.y+s*v.y};}
-/** 同厚度接角做 miter 拼接，超過斜接限制則保留方角，避免尖刺。 */
+/** Same-thickness corners use a miter; beyond the miter limit keep a square corner to avoid spikes. */
 export function joinFootprints(walls){
   const shapes=walls.map(w=>segmentFootprint(w));
   const groups=new Map();
@@ -18,7 +18,7 @@ export function joinFootprints(walls){
     if(!groups.has(k))groups.set(k,[]);
     groups.get(k).push({i,end,p});
   }));
-  // 只對恰好兩段共端點、同厚度牆進行 miter；T 字接點和多岔口不裁切，避免拓樸破損。
+  // Miter only exactly two same-thickness walls that share an endpoint; do not trim T or multi-way joints.
   for(const pair of groups.values()){
     if(pair.length!==2)continue;
     const [a,b]=pair,A=walls[a.i],B=walls[b.i];
@@ -36,7 +36,7 @@ export function joinFootprints(walls){
               {p:{x:entry.p.x-n.x,y:entry.p.y-n.y},idx:entry.end===0?3:1}];
     };
     const oa=offsets(a,A,da),ob=offsets(b,B,db);
-    // 對同一外側的兩條邊相交形成共同 miter 點，並限制接角延伸不超過三倍牆厚。
+    // Intersect the two outer edges to form a shared miter point, and cap extension at three wall thicknesses.
     for(const side of [0,1]){
       const pa=oa[side],pb=ob[1-side];
       const meet=intersection(pa.p,da,pb.p,db);

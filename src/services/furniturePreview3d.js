@@ -37,7 +37,7 @@ export async function showFurniturePreview(item) {
   const requestId = previewSequence;
   overlay=document.createElement('div');
   overlay.className='furniture-preview-overlay';
-  overlay.innerHTML=`<section class="furniture-preview-dialog" role="dialog" aria-modal="true" aria-label="${tr('家具 3D 預覽', 'Furniture 3D Preview')}"><header><div><strong class="furniture-preview-name"></strong><small class="furniture-preview-size"></small></div><button type="button" class="furniture-preview-close" aria-label="${tr('關閉預覽', 'Close preview')}">×</button></header><div class="furniture-preview-canvas"></div><footer>${tr('滑鼠拖曳旋轉 · 滾輪縮放 · 右鍵平移', 'Left-drag orbits · scroll zooms · right-drag pans')}</footer></section>`;
+  overlay.innerHTML=`<section class="furniture-preview-dialog" role="dialog" aria-modal="true" aria-label="${'Furniture 3D Preview'}"><header><div><strong class="furniture-preview-name"></strong><small class="furniture-preview-size"></small></div><button type="button" class="furniture-preview-close" aria-label="${'Close preview'}">×</button></header><div class="furniture-preview-canvas"></div><footer>${'Left-drag orbits · scroll zooms · right-drag pans'}</footer></section>`;
   document.body.appendChild(overlay);
   overlay.querySelector('.furniture-preview-name').textContent=window.floorplanTranslate?.(item[1]) || item[1];
   overlay.querySelector('.furniture-preview-size').textContent=`${item[2]} × ${item[3]} mm`;
@@ -48,7 +48,7 @@ export async function showFurniturePreview(item) {
   scene=new THREE.Scene();scene.background=new THREE.Color('#1c1c1e');
   camera=new THREE.PerspectiveCamera(42,1,.01,100);
   try { renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); }
-  catch(e){host.textContent=tr('此瀏覽器無法啟用 WebGL 3D 預覽', 'WebGL 3D preview is not supported in this browser');return;}
+  catch(e){host.textContent='WebGL 3D preview is not supported in this browser';return;}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -56,14 +56,14 @@ export async function showFurniturePreview(item) {
   host.appendChild(renderer.domElement);
   scene.add(new THREE.HemisphereLight('#ffffff','#bdb1a3',2.2));
   const sun=new THREE.DirectionalLight('#ffffff',2.2);sun.position.set(4,7,6);scene.add(sun);
-  try{ const {createFurniturePreviewModel}=await import('../scenes/threeScene.js'); if(!renderer||!overlay||requestId!==previewSequence)return; const loaded=item[0]==='customglb' ? await loadCustomFurniture({type:'customglb',w:item[2],d:item[3],modelAssetId:item[5]}) : createFurniturePreviewModel(item); if(requestId!==previewSequence||!overlay||!renderer)return; model=loaded;}catch(e){if(requestId!==previewSequence||!overlay)return;console.error('3D preview model failed',e);host.textContent=tr('此物件目前無法產生 3D 預覽', 'Cannot generate 3D preview for this item');renderer.dispose();renderer=null;return;}
+  try{ const {createFurniturePreviewModel}=await import('../scenes/threeScene.js'); if(!renderer||!overlay||requestId!==previewSequence)return; const loaded=item[0]==='customglb' ? await loadCustomFurniture({type:'customglb',w:item[2],d:item[3],modelAssetId:item[5]}) : createFurniturePreviewModel(item); if(requestId!==previewSequence||!overlay||!renderer)return; model=loaded;}catch(e){if(requestId!==previewSequence||!overlay)return;console.error('3D preview model failed',e);host.textContent='Cannot generate 3D preview for this item';renderer.dispose();renderer=null;return;}
   scene.add(model);
-  // 根據實際模型包圍盒縮放及置中，避免大、小型家具被裁切。
+  // Scale and center from the real model bounding box so large and small furniture are not clipped.
   const box=new THREE.Box3().setFromObject(model);
   const center=box.getCenter(new THREE.Vector3());
   const size=box.getSize(new THREE.Vector3());
   if(!Number.isFinite(size.x)||!Number.isFinite(size.y)||!Number.isFinite(size.z)){
-    host.textContent=tr('此物件暫無可顯示的模型', 'No displayable model for this item');return;
+    host.textContent='No displayable model for this item';return;
   }
   model.position.sub(center);
   const radius=Math.max(size.length()/2,.35),distance=radius/Math.sin(THREE.MathUtils.degToRad(42/2))*1.35;

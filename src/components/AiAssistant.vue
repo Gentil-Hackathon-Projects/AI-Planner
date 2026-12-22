@@ -498,7 +498,7 @@ onUnmounted(() => {
 <style scoped>
 .ai {
   position: fixed;
-  left: 14px;
+  left: 70px;
   bottom: 46px;
   z-index: 140;
   display: flex;
@@ -509,8 +509,8 @@ onUnmounted(() => {
 
 @media (max-width: 1100px) {
   .ai {
-    left: 14px;
-    right: 84px;
+    left: 68px;
+    right: 64px;
     bottom: 98px;
   }
 }

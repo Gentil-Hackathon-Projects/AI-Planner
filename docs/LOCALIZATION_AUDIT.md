@@ -22,5 +22,5 @@ Number of keys equal to English (heuristic only; some proper names or technical 
 | tr | 594 | 540 |
 | uk | 594 | 525 |
 | vi | 594 | 525 |
-| zh-TW | 594 | 0 |
-| zh | 594 | 0 |
+| zh-TW | 806 | 806 |
+| zh | 806 | 806 |

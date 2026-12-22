@@ -213,14 +213,94 @@ function doorOnVertical(x, y, len = DOOR_LEN) {
   };
 }
 
+function coverSpan(a0, a1, b0, b1) {
+  const start = Math.max(a0, b0);
+  const end = Math.min(a1, b1);
+  return end - start >= 20 ? { start, end } : null;
+}
+
+function coveredRanges(room, rooms, side) {
+  const cuts = [];
+  for (const other of rooms) {
+    if (other === room) continue;
+    if (side === 'n' && Math.abs((other.y + other.d) - room.y) <= WALL_INT + 20) {
+      const span = coverSpan(room.x, room.x + room.w, other.x, other.x + other.w);
+      if (span) cuts.push([span.start, span.end]);
+    } else if (side === 's' && Math.abs((room.y + room.d) - other.y) <= WALL_INT + 20) {
+      const span = coverSpan(room.x, room.x + room.w, other.x, other.x + other.w);
+      if (span) cuts.push([span.start, span.end]);
+    } else if (side === 'w' && Math.abs((other.x + other.w) - room.x) <= WALL_INT + 20) {
+      const span = coverSpan(room.y, room.y + room.d, other.y, other.y + other.d);
+      if (span) cuts.push([span.start, span.end]);
+    } else if (side === 'e' && Math.abs((room.x + room.w) - other.x) <= WALL_INT + 20) {
+      const span = coverSpan(room.y, room.y + room.d, other.y, other.y + other.d);
+      if (span) cuts.push([span.start, span.end]);
+    }
+  }
+  return cuts;
+}
+
+function subtractRanges(start, end, cuts) {
+  let parts = [[start, end]];
+  for (const [c0, c1] of cuts) {
+    const next = [];
+    for (const [a, b] of parts) {
+      if (c1 <= a || c0 >= b) {
+        next.push([a, b]);
+        continue;
+      }
+      if (c0 > a) next.push([a, c0]);
+      if (c1 < b) next.push([c1, b]);
+    }
+    parts = next;
+  }
+  return parts.filter(([a, b]) => b - a > 20);
+}
+
+function exposed(ranges, value) {
+  return ranges.some(([a, b]) => value >= a - 1 && value <= b + 1);
+}
+
+function exteriorWalls(rooms) {
+  const walls = [];
+  for (const room of rooms) {
+    const north = subtractRanges(room.x, room.x + room.w, coveredRanges(room, rooms, 'n'));
+    const south = subtractRanges(room.x, room.x + room.w, coveredRanges(room, rooms, 's'));
+    const west = subtractRanges(room.y, room.y + room.d, coveredRanges(room, rooms, 'w'));
+    const east = subtractRanges(room.y, room.y + room.d, coveredRanges(room, rooms, 'e'));
+    for (const [x0, x1] of north) walls.push([x0, room.y - WALL_EXT, x1, room.y, 'e']);
+    for (const [x0, x1] of south) walls.push([x0, room.y + room.d, x1, room.y + room.d + WALL_EXT, 'e']);
+    for (const [y0, y1] of west) walls.push([room.x - WALL_EXT, y0, room.x, y1, 'e']);
+    for (const [y0, y1] of east) walls.push([room.x + room.w, y0, room.x + room.w + WALL_EXT, y1, 'e']);
+    if (exposed(north, room.x) && exposed(west, room.y)) {
+      walls.push([room.x - WALL_EXT, room.y - WALL_EXT, room.x, room.y, 'e']);
+    }
+    if (exposed(north, room.x + room.w) && exposed(east, room.y)) {
+      walls.push([room.x + room.w, room.y - WALL_EXT, room.x + room.w + WALL_EXT, room.y, 'e']);
+    }
+    if (exposed(south, room.x) && exposed(west, room.y + room.d)) {
+      walls.push([room.x - WALL_EXT, room.y + room.d, room.x, room.y + room.d + WALL_EXT, 'e']);
+    }
+    if (exposed(south, room.x + room.w) && exposed(east, room.y + room.d)) {
+      walls.push([room.x + room.w, room.y + room.d, room.x + room.w + WALL_EXT, room.y + room.d + WALL_EXT, 'e']);
+    }
+  }
+  return walls;
+}
+
+function southExteriorSpans(rooms) {
+  const spans = [];
+  for (const room of rooms) {
+    for (const [x0, x1] of subtractRanges(room.x, room.x + room.w, coveredRanges(room, rooms, 's'))) {
+      spans.push({ room, x0, x1, y: room.y + room.d });
+    }
+  }
+  return spans;
+}
+
 function buildWalls(rooms) {
   const box = bboxOf(rooms);
-  const walls = [
-    [box.x0, box.y0 - WALL_EXT, box.x1, box.y0, 'e'],
-    [box.x0, box.y1, box.x1, box.y1 + WALL_EXT, 'e'],
-    [box.x0 - WALL_EXT, box.y0 - WALL_EXT, box.x0, box.y1 + WALL_EXT, 'e'],
-    [box.x1, box.y0 - WALL_EXT, box.x1 + WALL_EXT, box.y1 + WALL_EXT, 'e'],
-  ];
+  const walls = exteriorWalls(rooms);
   const doors = [];
   for (const pair of adjacentPairs(rooms)) {
     const mid = (pair.span.start + pair.span.end) / 2;
@@ -239,24 +319,35 @@ function buildWalls(rooms) {
       doors.push(doorOnVertical(x, doorY, doorLen));
     }
   }
-  const entryRoom = rooms.find(room => room.kind === 'foyer' || room.kind === 'living') || rooms[0];
-  const entryX = Math.round(entryRoom.x + entryRoom.w / 2 - DOOR_LEN / 2);
-  doors.push({
-    ...doorOnHorizontal(entryX, box.y1, DOOR_LEN),
-    name: 'Entrée',
-    rect: [entryX, box.y1, entryX + DOOR_LEN, box.y1 + WALL_EXT],
-    entry: true,
-    o: [0, -1],
-  });
-  walls[1] = [box.x0, box.y1, entryX, box.y1 + WALL_EXT, 'e'];
-  walls.push([entryX + DOOR_LEN, box.y1, box.x1, box.y1 + WALL_EXT, 'e']);
+  const southSpans = southExteriorSpans(rooms);
+  const livingSpan = southSpans.find(span => span.room.kind === 'living' || span.room.kind === 'foyer');
+  const entrySpan = livingSpan || southSpans.sort((a, b) => (b.x1 - b.x0) - (a.x1 - a.x0))[0];
+  if (entrySpan && entrySpan.x1 - entrySpan.x0 >= DOOR_LEN + 80) {
+    const entryX = Math.round((entrySpan.x0 + entrySpan.x1) / 2 - DOOR_LEN / 2);
+    doors.push({
+      ...doorOnHorizontal(entryX, entrySpan.y, DOOR_LEN),
+      name: 'Entrée',
+      rect: [entryX, entrySpan.y, entryX + DOOR_LEN, entrySpan.y + WALL_EXT],
+      entry: true,
+      o: [0, -1],
+    });
+    const wallIndex = walls.findIndex(wall => wall[4] === 'e' && wall[1] === entrySpan.y && wall[0] <= entryX && wall[2] >= entryX + DOOR_LEN);
+    if (wallIndex >= 0) {
+      const wall = walls[wallIndex];
+      walls.splice(wallIndex, 1);
+      if (entryX - wall[0] > 20) walls.push([wall[0], wall[1], entryX, wall[3], 'e']);
+      if (wall[2] - (entryX + DOOR_LEN) > 20) walls.push([entryX + DOOR_LEN, wall[1], wall[2], wall[3], 'e']);
+    }
+  }
 
   const windows = [];
   for (const room of rooms) {
     if (!['living', 'bedroom', 'master', 'kitchen', 'dining', 'study'].includes(room.kind)) continue;
-    if (room.y === box.y0 && room.w >= WINDOW_LEN + 400) {
-      const x = Math.round(room.x + (room.w - WINDOW_LEN) / 2);
-      windows.push([x, box.y0 - WALL_EXT, x + WINDOW_LEN, box.y0]);
+    const northOpen = subtractRanges(room.x, room.x + room.w, coveredRanges(room, rooms, 'n'));
+    const open = northOpen.find(([x0, x1]) => x1 - x0 >= WINDOW_LEN + 400);
+    if (open) {
+      const x = Math.round((open[0] + open[1] - WINDOW_LEN) / 2);
+      windows.push([x, room.y - WALL_EXT, x + WINDOW_LEN, room.y]);
     }
   }
   return { walls: walls.filter(wall => wall[2] - wall[0] > 20 && wall[3] - wall[1] > 20), doors, windows, box };

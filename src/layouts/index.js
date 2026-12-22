@@ -3,11 +3,11 @@ import geometry2, { guide as guide2, createFurniture as furniture2 } from './Two
 import geometry3, { guide as guide3, createFurniture as furniture3 } from './ThreeBedroom.js';
 import geometry4, { guide as guide4, createFurniture as furniture4 } from './FourBedroom.js';
 import emptyGeometry, {guide as emptyGuide, createFurniture as emptyFurniture} from './EmptyLayout.js';
-// Vite 將 src/layouts/*.json 於建置時匯入；放入新檔後請重新啟動 dev server。
+// Vite imports src/layouts/*.json at build time; restart the dev server after adding a file.
 const jsonModules = import.meta.glob('./*.json', { eager: true, import: 'default' });
 const fileNames = { '1':'OneBedroom.json', '2':'TwoBedroom.json', '3':'ThreeBedroom.json', '4':'FourBedroom.json', empty:'EmptyLayout.json' };
 
-// 相容兩種檔案：匯出方案 {architecture, furniture, rooms}，以及 {geometry, furniture}。
+// Accepts two file shapes: exported projects {architecture, furniture, rooms} and {geometry, furniture}.
 function readJsonLayout(type, fallback) {
   const fileName = fileNames[type];
   const data = jsonModules[`./${fileName}`];
@@ -24,7 +24,7 @@ function readJsonLayout(type, fallback) {
     rooms: raw.rooms,
   };
   if (!Array.isArray(result.walls) || !Array.isArray(result.rooms)) {
-    console.error(`房型 JSON 格式不正確：${fileName}，改用內建房型`);
+    console.error(`Layout JSON is invalid: ${fileName}, using the built-in layout`);
     return fallback;
   }
   // clone: the editor mutates furniture and room objects when editing.
@@ -37,8 +37,13 @@ function readJsonLayout(type, fallback) {
   };
 }
 
-export const layouts = {'1': {geometry:geometry1,guide:guide1,createFurniture:furniture1},'2': {geometry:geometry2,guide:guide2,createFurniture:furniture2},'3': {geometry:geometry3,guide:guide3,createFurniture:furniture3},'4': {geometry:geometry4,guide:guide4,createFurniture:furniture4}};
-layouts.empty = {geometry:emptyGeometry, guide:emptyGuide, createFurniture:emptyFurniture};
+export const layouts = {
+  empty: {geometry:emptyGeometry, guide:emptyGuide, createFurniture:emptyFurniture},
+  '1': {geometry:geometry1,guide:guide1,createFurniture:furniture1},
+  '2': {geometry:geometry2,guide:guide2,createFurniture:furniture2},
+  '3': {geometry:geometry3,guide:guide3,createFurniture:furniture3},
+  '4': {geometry:geometry4,guide:guide4,createFurniture:furniture4},
+};
 for (const type of Object.keys(layouts)) {
   layouts[type] = readJsonLayout(type, layouts[type]);
 }

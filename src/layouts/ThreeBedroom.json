@@ -4,7 +4,7 @@
     {
       "id": "fmv5ym6x249",
       "type": "bed",
-      "name": "雙人床",
+      "name": "Double Bed",
       "cx": 8300,
       "cy": 1000,
       "w": 1800,
@@ -15,7 +15,7 @@
     {
       "id": "fmv5ym6x250",
       "type": "nightstand",
-      "name": "床頭櫃",
+      "name": "Nightstand",
       "cx": 7150,
       "cy": 220,
       "w": 450,
@@ -26,7 +26,7 @@
     {
       "id": "fmv5ym6x251",
       "type": "nightstand",
-      "name": "床頭櫃",
+      "name": "Nightstand",
       "cx": 9450,
       "cy": 220,
       "w": 450,
@@ -37,7 +37,7 @@
     {
       "id": "fmv5ym6x252",
       "type": "wardrobe",
-      "name": "衣櫃",
+      "name": "Wardrobe",
       "cx": 8800,
       "cy": 3070,
       "w": 2400,
@@ -48,7 +48,7 @@
     {
       "id": "fmv5ym6x253",
       "type": "baycushion",
-      "name": "飄窗墊",
+      "name": "Bay Cushion",
       "cx": 10930,
       "cy": 1700,
       "w": 520,
@@ -59,7 +59,7 @@
     {
       "id": "fmv5ym6x254",
       "type": "shower",
-      "name": "淋浴間",
+      "name": "Shower",
       "cx": 5270,
       "cy": 450,
       "w": 900,
@@ -70,7 +70,7 @@
     {
       "id": "fmv5ym6x255",
       "type": "toilet",
-      "name": "馬桶",
+      "name": "Toilet",
       "cx": 5170,
       "cy": 1500,
       "w": 400,
@@ -81,7 +81,7 @@
     {
       "id": "fmv5ym6x256",
       "type": "vanity",
-      "name": "浴室櫃",
+      "name": "Vanity",
       "cx": 6110,
       "cy": 700,
       "w": 800,
@@ -92,7 +92,7 @@
     {
       "id": "fmv5ym6x257",
       "type": "bed",
-      "name": "單人床",
+      "name": "Single Bed",
       "cx": 2420,
       "cy": 1000,
       "w": 1200,
@@ -103,7 +103,7 @@
     {
       "id": "fmv5ym6x258",
       "type": "desk",
-      "name": "書桌",
+      "name": "Desk",
       "cx": 2120,
       "cy": 2700,
       "w": 1200,
@@ -114,7 +114,7 @@
     {
       "id": "fmv5ym6x259",
       "type": "chair",
-      "name": "椅子",
+      "name": "Chair",
       "cx": 2700,
       "cy": 2700,
       "w": 450,
@@ -125,7 +125,7 @@
     {
       "id": "fmv5ym6x260",
       "type": "wardrobe",
-      "name": "衣櫃",
+      "name": "Wardrobe",
       "cx": 4280,
       "cy": 1000,
       "w": 1600,
@@ -136,7 +136,7 @@
     {
       "id": "fmv5ym6x261",
       "type": "bookshelf",
-      "name": "書架",
+      "name": "Bookshelf",
       "cx": 3500,
       "cy": 150,
       "w": 800,
@@ -147,7 +147,7 @@
     {
       "id": "fmv5ym6x262",
       "type": "shower",
-      "name": "淋浴區",
+      "name": "Shower Area",
       "cx": 2870,
       "cy": 4280,
       "w": 900,
@@ -158,7 +158,7 @@
     {
       "id": "fmv5ym6x263",
       "type": "toilet",
-      "name": "馬桶",
+      "name": "Toilet",
       "cx": 3560,
       "cy": 3960,
       "w": 400,
@@ -169,7 +169,7 @@
     {
       "id": "fmv5ym6x264",
       "type": "vanity",
-      "name": "浴室櫃",
+      "name": "Vanity",
       "cx": 4150,
       "cy": 3850,
       "w": 700,
@@ -180,7 +180,7 @@
     {
       "id": "fmv5ym6x265",
       "type": "washer",
-      "name": "洗衣機",
+      "name": "Washer",
       "cx": 300,
       "cy": 3960,
       "w": 600,
@@ -191,7 +191,7 @@
     {
       "id": "fmv5ym6x266",
       "type": "vanity",
-      "name": "洗衣槽",
+      "name": "Laundry Sink",
       "cx": 250,
       "cy": 4600,
       "w": 600,
@@ -202,7 +202,7 @@
     {
       "id": "fmv5ym6x267",
       "type": "counter",
-      "name": "廚櫃檯面",
+      "name": "Kitchen Counter",
       "cx": 300,
       "cy": 6575,
       "w": 2770,
@@ -213,7 +213,7 @@
     {
       "id": "fmv5ym6x268",
       "type": "counter",
-      "name": "廚櫃檯面",
+      "name": "Kitchen Counter",
       "cx": 1390,
       "cy": 7660,
       "w": 1580,
@@ -224,7 +224,7 @@
     {
       "id": "fmv5ym6x269",
       "type": "stove",
-      "name": "瓦斯爐",
+      "name": "Gas Stove",
       "cx": 300,
       "cy": 6200,
       "w": 750,
@@ -235,7 +235,7 @@
     {
       "id": "fmv5ym6x270",
       "type": "ksink",
-      "name": "水槽",
+      "name": "Sink",
       "cx": 1400,
       "cy": 7680,
       "w": 800,
@@ -246,7 +246,7 @@
     {
       "id": "fmv5ym6x271",
       "type": "fridge",
-      "name": "冰箱",
+      "name": "Fridge",
       "cx": 2770,
       "cy": 5540,
       "w": 700,
@@ -257,7 +257,7 @@
     {
       "id": "fmv5ym6x272",
       "type": "table",
-      "name": "餐桌",
+      "name": "Dining Table",
       "cx": 3600,
       "cy": 6650,
       "w": 1400,
@@ -268,7 +268,7 @@
     {
       "id": "fmv5ym6x273",
       "type": "chair",
-      "name": "餐椅",
+      "name": "Dining Chair",
       "cx": 2940,
       "cy": 6320,
       "w": 450,
@@ -279,7 +279,7 @@
     {
       "id": "fmv5ym6x274",
       "type": "chair",
-      "name": "餐椅",
+      "name": "Dining Chair",
       "cx": 2940,
       "cy": 6980,
       "w": 450,
@@ -290,7 +290,7 @@
     {
       "id": "fmv5ym6x275",
       "type": "chair",
-      "name": "餐椅",
+      "name": "Dining Chair",
       "cx": 4260,
       "cy": 6320,
       "w": 450,
@@ -301,7 +301,7 @@
     {
       "id": "fmv5ym6x276",
       "type": "chair",
-      "name": "餐椅",
+      "name": "Dining Chair",
       "cx": 4260,
       "cy": 6980,
       "w": 450,
@@ -312,7 +312,7 @@
     {
       "id": "fmv5ym6x277",
       "type": "cabinet",
-      "name": "餐邊櫃",
+      "name": "Sideboard",
       "cx": 3500,
       "cy": 7785,
       "w": 1600,
@@ -323,7 +323,7 @@
     {
       "id": "fmv5ym6x278",
       "type": "rug",
-      "name": "地毯",
+      "name": "Rug",
       "cx": 7600,
       "cy": 8950,
       "w": 2600,
@@ -334,7 +334,7 @@
     {
       "id": "fmv5ym6x279",
       "type": "tvstand",
-      "name": "電視櫃",
+      "name": "TV Stand",
       "cx": 7600,
       "cy": 6810,
       "w": 2400,
@@ -345,7 +345,7 @@
     {
       "id": "fmv5ym6x280",
       "type": "sofa",
-      "name": "三人沙發",
+      "name": "3-Seat Sofa",
       "cx": 7600,
       "cy": 10110,
       "w": 3000,
@@ -356,7 +356,7 @@
     {
       "id": "fmv5ym6x281",
       "type": "coffeetable",
-      "name": "茶几",
+      "name": "Coffee Table",
       "cx": 7600,
       "cy": 8900,
       "w": 1300,
@@ -367,7 +367,7 @@
     {
       "id": "fmv5ym6x282",
       "type": "armchair",
-      "name": "單人沙發",
+      "name": "Armchair",
       "cx": 9500,
       "cy": 8900,
       "w": 850,
@@ -378,7 +378,7 @@
     {
       "id": "fmv5ym6x283",
       "type": "shoecab",
-      "name": "鞋櫃",
+      "name": "Shoe Cabinet",
       "cx": 4995,
       "cy": 9900,
       "w": 1000,
@@ -389,7 +389,7 @@
     {
       "id": "fmv5ym6x284",
       "type": "plant",
-      "name": "植栽",
+      "name": "Plant",
       "cx": 9950,
       "cy": 10250,
       "w": 500,
@@ -400,7 +400,7 @@
     {
       "id": "fmv5ym6x285",
       "type": "plant",
-      "name": "植栽",
+      "name": "Plant",
       "cx": 5250,
       "cy": 7050,
       "w": 500,
@@ -411,7 +411,7 @@
     {
       "id": "fmv5ym6x286",
       "type": "bed",
-      "name": "雙人床",
+      "name": "Double Bed",
       "cx": 7323,
       "cy": 5500,
       "w": 1500,
@@ -422,7 +422,7 @@
     {
       "id": "fmv5ym6x287",
       "type": "wardrobe",
-      "name": "衣櫃",
+      "name": "Wardrobe",
       "cx": 8500,
       "cy": 3910,
       "w": 2000,
@@ -433,7 +433,7 @@
     {
       "id": "fmv5ym6x288",
       "type": "desk",
-      "name": "書桌",
+      "name": "Desk",
       "cx": 9500,
       "cy": 6070,
       "w": 1200,
@@ -444,7 +444,7 @@
     {
       "id": "fmv5ym6x289",
       "type": "chair",
-      "name": "椅子",
+      "name": "Chair",
       "cx": 9500,
       "cy": 5480,
       "w": 450,
@@ -455,7 +455,7 @@
     {
       "id": "fmv5ym6x290",
       "type": "baycushion",
-      "name": "飄窗墊",
+      "name": "Bay Cushion",
       "cx": 10810,
       "cy": 5037.5,
       "w": 520,
@@ -466,7 +466,7 @@
     {
       "id": "fmv5ym6x291",
       "type": "roundtable",
-      "name": "茶桌",
+      "name": "Tea Table",
       "cx": 11180,
       "cy": 8200,
       "w": 600,
@@ -477,7 +477,7 @@
     {
       "id": "fmv5ym6x292",
       "type": "armchair",
-      "name": "休閒椅",
+      "name": "Lounge Chair",
       "cx": 11180,
       "cy": 7520,
       "w": 750,
@@ -488,7 +488,7 @@
     {
       "id": "fmv5ym6x293",
       "type": "armchair",
-      "name": "休閒椅",
+      "name": "Lounge Chair",
       "cx": 11180,
       "cy": 8880,
       "w": 750,
@@ -499,7 +499,7 @@
     {
       "id": "fmv5ym6x294",
       "type": "plant",
-      "name": "植栽",
+      "name": "Plant",
       "cx": 11550,
       "cy": 10250,
       "w": 500,
@@ -510,7 +510,7 @@
     {
       "id": "fmv6106kh41",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 5450,
       "cy": -120,
       "w": 620,
@@ -521,7 +521,7 @@
     {
       "id": "fmv6106kh42",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 1690,
       "cy": 1785,
       "w": 3070,
@@ -532,7 +532,7 @@
     {
       "id": "fmv6106kh43",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 670,
       "cy": 3470,
       "w": 1820,
@@ -543,7 +543,7 @@
     {
       "id": "fmv6106kh44",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 2300,
       "cy": 4127.5,
       "w": 605,
@@ -554,7 +554,7 @@
     {
       "id": "fmv6106kh46",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 11970,
       "cy": 8295,
       "w": 3350,
@@ -565,7 +565,7 @@
     {
       "id": "fmv6106kh47",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 10820,
       "cy": 740,
       "w": 620,
@@ -576,7 +576,7 @@
     {
       "id": "fmv6106kh48",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 11240,
       "cy": 1655,
       "w": 1890,
@@ -587,7 +587,7 @@
     {
       "id": "fmv6106kh49",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 10830,
       "cy": 2650,
       "w": 620,
@@ -598,7 +598,7 @@
     {
       "id": "fmv6106kh50",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 10750,
       "cy": 4200,
       "w": 620,
@@ -609,7 +609,7 @@
     {
       "id": "fmv6106kh51",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 11160,
       "cy": 4952.5,
       "w": 1575,
@@ -620,7 +620,7 @@
     {
       "id": "fmv6106kh52",
       "type": "windowbuilt",
-      "name": "建築窗戶",
+      "name": "Architectural Window",
       "cx": 10800,
       "cy": 5790,
       "w": 620,
@@ -631,55 +631,55 @@
   ],
   "rooms": {
     "master": {
-      "name": "主臥室",
+      "name": "Master Bedroom",
       "mat": "wood"
     },
     "mbath": {
-      "name": "主衛浴",
+      "name": "Master Bath",
       "mat": "antislip"
     },
     "kid": {
-      "name": "兒童房",
+      "name": "Kids' Room",
       "mat": "wood"
     },
     "gbath": {
-      "name": "客衛浴",
+      "name": "Guest Bath",
       "mat": "antislip"
     },
     "laundry": {
-      "name": "洗衣陽台",
+      "name": "Laundry Balcony",
       "mat": "antislip"
     },
     "child": {
-      "name": "次臥室",
+      "name": "Children Room",
       "mat": "wood"
     },
     "kitchen": {
-      "name": "廚房",
+      "name": "Kitchen",
       "mat": "tile600"
     },
     "dining": {
-      "name": "餐廳",
+      "name": "Dining",
       "mat": "tile800"
     },
     "hall": {
-      "name": "走道",
+      "name": "Hallway",
       "mat": "tile800"
     },
     "living": {
-      "name": "客廳",
+      "name": "Living Room",
       "mat": "tile800"
     },
     "balcony": {
-      "name": "休閒陽台",
+      "name": "Leisure Balcony",
       "mat": "walnut"
     },
     "bay1": {
-      "name": "主臥飄窗",
+      "name": "Master Bay Window",
       "mat": "marble"
     },
     "bay2": {
-      "name": "次臥室飄窗",
+      "name": "Second Bedroom Bay Window",
       "mat": "marble"
     }
   },
@@ -1089,7 +1089,7 @@
     "windows": [],
     "doors": [
       {
-        "name": "兒童房門",
+        "name": "Children's Room Door",
         "rect": [
           4580,
           2400,
@@ -1111,7 +1111,7 @@
         "len": 880
       },
       {
-        "name": "主臥門",
+        "name": "Master Bedroom Door",
         "rect": [
           6360,
           2400,
@@ -1133,7 +1133,7 @@
         "len": 880
       },
       {
-        "name": "主衛門",
+        "name": "Master Bath Door",
         "rect": [
           6360,
           1198,
@@ -1155,7 +1155,7 @@
         "len": 785
       },
       {
-        "name": "客衛門",
+        "name": "Guest Bath Door",
         "rect": [
           4580,
           4075,
@@ -1177,7 +1177,7 @@
         "len": 785
       },
       {
-        "name": "次臥室門",
+        "name": "Second Bedroom Door",
         "rect": [
           6083,
           3707,
@@ -1199,7 +1199,7 @@
         "len": 893
       },
       {
-        "name": "入口門",
+        "name": "Entry Door",
         "rect": [
           4580,
           8310,
@@ -1245,7 +1245,7 @@
     "rooms": [
       {
         "id": "master",
-        "name": "主臥室",
+        "name": "Master Bedroom",
         "poly": [
           [
             6600,
@@ -1272,7 +1272,7 @@
       },
       {
         "id": "mbath",
-        "name": "主衛浴",
+        "name": "Master Bath",
         "poly": [
           [
             4820,
@@ -1299,7 +1299,7 @@
       },
       {
         "id": "kid",
-        "name": "兒童房",
+        "name": "Kids' Room",
         "poly": [
           [
             1820,
@@ -1326,7 +1326,7 @@
       },
       {
         "id": "gbath",
-        "name": "客衛浴",
+        "name": "Guest Bath",
         "poly": [
           [
             2420,
@@ -1353,7 +1353,7 @@
       },
       {
         "id": "laundry",
-        "name": "洗衣陽台",
+        "name": "Laundry Balcony",
         "poly": [
           [
             0,
@@ -1380,7 +1380,7 @@
       },
       {
         "id": "child",
-        "name": "次臥室",
+        "name": "Children Room",
         "poly": [
           [
             6323,
@@ -1407,7 +1407,7 @@
       },
       {
         "id": "kitchen",
-        "name": "廚房",
+        "name": "Kitchen",
         "poly": [
           [
             0,
@@ -1434,7 +1434,7 @@
       },
       {
         "id": "dining",
-        "name": "餐廳",
+        "name": "Dining",
         "poly": [
           [
             2420,
@@ -1477,7 +1477,7 @@
       },
       {
         "id": "hall",
-        "name": "走道",
+        "name": "Hallway",
         "poly": [
           [
             4820,
@@ -1512,7 +1512,7 @@
       },
       {
         "id": "living",
-        "name": "客廳",
+        "name": "Living Room",
         "poly": [
           [
             4820,
@@ -1539,7 +1539,7 @@
       },
       {
         "id": "balcony",
-        "name": "休閒陽台",
+        "name": "Leisure Balcony",
         "poly": [
           [
             10510,
@@ -1566,7 +1566,7 @@
       },
       {
         "id": "bay1",
-        "name": "主臥飄窗",
+        "name": "Master Bay Window",
         "poly": [
           [
             10270,
@@ -1606,7 +1606,7 @@
       },
       {
         "id": "bay2",
-        "name": "次臥室飄窗",
+        "name": "Second Bedroom Bay Window",
         "poly": [
           [
             10270,

@@ -2,7 +2,7 @@
 // RGBA buffer; output coordinates are in source pixels. No OCR or AI claims.
 export function detectWallLines(image, options={}) {
   const {data,width:w,height:h}=image;
-  if(!data||w<8||h<8) throw new Error('底圖尺寸無效');
+  if(!data||w<8||h<8) throw new Error('Underlay size is invalid');
   const minLength=Math.max(24,Number(options.minLength)||Math.round(Math.min(w,h)*.12));
   const threshold=Number(options.threshold)||140;
   const stride=Math.max(1,Math.floor(Math.max(w,h)/850));

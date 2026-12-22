@@ -93,18 +93,6 @@
 
     <AccountPanel />
 
-    <div class="studio-popover-wrap" id="langSel" role="group" aria-label="Language">
-      <button type="button" class="btn studio-icon-btn" :class="{ on: openMenu === 'lang' }" :data-tip="$t('ui.language')" :title="$t('ui.language')" :aria-label="$t('ui.language')" :aria-expanded="openMenu === 'lang'" @click.stop="toggleMenu('lang')">
-        <AppIcon name="globe" :size="16" />
-      </button>
-      <div v-show="openMenu === 'lang'" class="studio-popover studio-popover-side studio-popover-lang" @click.stop>
-        <div class="studio-popover-title">{{ $t("ui.language") }}</div>
-        <select class="locale-select" :value="localeState.locale" @change="setLocale($event.target.value); closeMenus()" aria-label="Language">
-          <option v-for="item in locales" :key="item.code" :value="item.code">{{ item.name }}</option>
-        </select>
-      </div>
-    </div>
-
     <div class="studio-sidebar-spacer"></div>
 
     <button type="button" class="btn studio-icon-btn" id="fullscreen" :data-tip="$t('ui.view.fullscreen')" :title="$t('ui.view.fullscreen.tooltip')" :aria-label="$t('ui.view.fullscreen')">
@@ -123,33 +111,33 @@
 
   <nav class="studio-tool-rail only2d" aria-label="Editing Tools">
     <button type="button" class="btn studio-rail-lg on" data-tool="select" :data-tip="$t('ui.select')" :title="$t('ui.select') + ' (V)'" :aria-label="$t('ui.select')">
-      <AppIcon name="mouse-pointer" :size="22" />
+      <AppIcon name="mouse-pointer" :size="16" />
     </button>
     <button type="button" class="btn studio-rail-lg danger" id="deleteSel" disabled :data-tip="$t('ui.keyboard.delete.description')" :title="$t('ui.keyboard.delete.description')" :aria-label="$t('ui.keyboard.delete.description')">
-      <AppIcon name="trash" :size="22" />
+      <AppIcon name="trash" :size="16" />
     </button>
     <button type="button" class="btn studio-rail-lg" id="dupSel" disabled :data-tip="$t('ui.keyboard.copy.description')" :title="$t('ui.keyboard.copy.description') + ' (Ctrl+D)'" :aria-label="$t('ui.keyboard.copy.description')">
-      <AppIcon name="copy" :size="20" />
+      <AppIcon name="copy" :size="16" />
     </button>
     <button type="button" class="btn studio-rail-lg" id="catalogToggle" :data-tip="$t('ui.catalog.open')" :title="$t('ui.catalog.open')" :aria-label="$t('ui.catalog.open')" @click.stop="toggleCatalog">
-      <AppIcon name="armchair" :size="20" />
+      <AppIcon name="armchair" :size="16" />
     </button>
 
     <div class="studio-rail-sep"></div>
 
     <div class="studio-rail-group" id="tools">
-      <button type="button" class="btn" data-tool="measure" :data-tip="$t('ui.measure')" :title="$t('ui.measure') + ' (M)'" :aria-label="$t('ui.measure')"><AppIcon name="ruler" :size="17" /></button>
-      <button type="button" class="btn" data-tool="wallDraw" :data-tip="$t('ui.draw.wall')" :title="$t('ui.draw.wall')" :aria-label="$t('ui.draw.wall')"><AppIcon name="wall" :size="17" /></button>
-      <button type="button" class="btn" data-tool="wallMove" :data-tip="$t('ui.move.wall')" :title="$t('ui.move.wall')" :aria-label="$t('ui.move.wall')"><AppIcon name="move" :size="17" /></button>
-      <button type="button" class="btn" id="splitWall" :data-tip="$t('ui.split.wall')" :title="$t('ui.split.wall')" :aria-label="$t('ui.split.wall')"><AppIcon name="scissors" :size="17" /></button>
-      <button type="button" class="btn" data-tool="demolish" :data-tip="$t('ui.modify.walls')" :title="$t('ui.modify.walls') + ' (X)'" :aria-label="$t('ui.modify.walls')"><AppIcon name="hammer" :size="17" /></button>
+      <button type="button" class="btn" data-tool="measure" :data-tip="$t('ui.measure')" :title="$t('ui.measure') + ' (M)'" :aria-label="$t('ui.measure')"><AppIcon name="ruler" :size="15" /></button>
+      <button type="button" class="btn" data-tool="wallDraw" :data-tip="$t('ui.draw.wall')" :title="$t('ui.draw.wall')" :aria-label="$t('ui.draw.wall')"><AppIcon name="wall" :size="15" /></button>
+      <button type="button" class="btn" data-tool="wallMove" :data-tip="$t('ui.move.wall')" :title="$t('ui.move.wall')" :aria-label="$t('ui.move.wall')"><AppIcon name="move" :size="15" /></button>
+      <button type="button" class="btn" id="splitWall" :data-tip="$t('ui.split.wall')" :title="$t('ui.split.wall')" :aria-label="$t('ui.split.wall')"><AppIcon name="scissors" :size="15" /></button>
+      <button type="button" class="btn" data-tool="demolish" :data-tip="$t('ui.modify.walls')" :title="$t('ui.modify.walls') + ' (X)'" :aria-label="$t('ui.modify.walls')"><AppIcon name="hammer" :size="15" /></button>
     </div>
 
     <div class="studio-rail-sep"></div>
 
     <div class="studio-popover-wrap studio-rail-pop">
       <button type="button" class="btn" :class="{ on: openMenu === 'arrange' }" :data-tip="$t('ui.rotate.group')" :title="$t('ui.rotate.group')" :aria-label="$t('ui.rotate.group')" @click.stop="toggleMenu('arrange')">
-        <AppIcon name="group" :size="17" />
+        <AppIcon name="group" :size="15" />
       </button>
       <div v-show="openMenu === 'arrange'" class="studio-popover studio-popover-arrange" @click.stop>
         <div class="studio-popover-title">{{ $t("ui.rotate.group") }}</div>
@@ -212,7 +200,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
-import { locales, localeState, setLocale, t } from '../i18n/index.js';
+import { t } from '../i18n/index.js';
 import RoomLayoutPicker from './RoomLayoutPicker.vue';
 import HouseSettings from './HouseSettings.vue';
 import AppIcon from './AppIcon.vue';

@@ -31,16 +31,16 @@ export async function listModelMeta(){
 export const saveModel=entry=>transact('readwrite',s=>s.put(entry));
 export const deleteModel=id=>transact('readwrite',s=>s.delete(id));
 export async function loadModelFile(file,metadata={}){
-  if(!file || !/\.glb$/i.test(file.name)) throw new Error('目前僅支援 .glb 檔案');
-  if(file.size>30*1024*1024)throw new Error('GLB 檔案不得超過 30 MB');
+  if(!file || !/\.glb$/i.test(file.name)) throw new Error('Only .glb files are supported');
+  if(file.size>30*1024*1024)throw new Error('GLB files must not exceed 30 MB');
   const id='glb-'+crypto.randomUUID();
   const entry={id,name:metadata.name||file.name.replace(/\.glb$/i,''),width:metadata.width||1000,depth:metadata.depth||1000,height:metadata.height||1000,createdAt:Date.now(),bytes:file.size,blob:file};
   await saveModel(entry);return entry;
 }
 export const modelCatalogItem=e=>['customglb',e.name,e.width,e.depth,'#b3c5d1',e.id];
 export async function refreshModelCatalog(LIB){
-  const models=await listModelMeta();let cat=LIB.find(c=>c.cat==='我的 3D 模型');
-  if(!cat){cat={cat:'我的 3D 模型',items:[]};LIB.push(cat);}
+  const models=await listModelMeta();let cat=LIB.find(c=>c.cat==='My 3D Models');
+  if(!cat){cat={cat:'My 3D Models',items:[]};LIB.push(cat);}
   cat.items=models.sort((a,b)=>b.createdAt-a.createdAt).map(modelCatalogItem);
   return models;
 }

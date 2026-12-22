@@ -45,7 +45,7 @@ Then:
 - Export a PNG, a construction drawing, or the project JSON locally.
 - Connect Google Drive, Dropbox, OneDrive, Gmail, or Google Sheets and send the plan or a cost estimate there. This path needs a Composio key on the Convex deployment.
 
-The interface has 20 languages. English is the fallback when a string is still untranslated.
+The interface is English only for now.
 
 ## Stack
 
@@ -106,7 +106,7 @@ src/scenes/        Three.js renderer and walk mode
 src/components/    Toolbar, account, and voice assistant
 src/ai/            Plan tools, local planner, speech capture
 src/services/      IndexedDB, Convex sync, Composio export
-src/i18n/          20 locale catalogs
+src/i18n/          English catalog
 convex/            Schema, auth, projects, versions, voice, export
 server/            /api/ai command, status, and transcription
 tests/             Node tests for the editor and the planner

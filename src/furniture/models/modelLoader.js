@@ -20,7 +20,7 @@ export function parseGLB(blob) {
 // Cache parsed GLB geometry and textures by asset ID. Clone the hierarchy on use;
 // cached geometry and textures are shared and must not be disposed by individual views.
 async function sourceFor(id) {
-  if (!id) throw new Error('家具缺少模型 ID');
+  if (!id) throw new Error('Furniture is missing a model ID');
   if (cache.has(id)) {
     const entry = cache.get(id);
     cache.delete(id); cache.set(id, entry);
@@ -29,12 +29,12 @@ async function sourceFor(id) {
   if (pending.has(id)) return pending.get(id);
   const promise = (async () => {
     const asset = await getModel(id);
-    if (!asset?.blob) throw new Error('找不到 GLB 模型：' + id + '，請從模型管理重新匯入');
+    if (!asset?.blob) throw new Error('GLB model not found: ' + id + '. Re-import it from model manager');
     const scene = await parseGLB(asset.blob);
     const bounds = new THREE.Box3().setFromObject(scene);
     if (bounds.isEmpty() || !Number.isFinite(bounds.min.x) ||
         bounds.getSize(new THREE.Vector3()).lengthSq() <= 1e-12) {
-      throw new Error('GLB 模型沒有有效幾何');
+      throw new Error('GLB model has no valid geometry');
     }
     const entry = { scene, height: asset.height };
     cache.set(id, entry);
@@ -59,7 +59,7 @@ export async function loadCustomFurniture(f) {
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   if (!Number.isFinite(size.x) || !Number.isFinite(size.y) || !Number.isFinite(size.z) ||
-      Math.max(size.x, size.y, size.z) <= 0) throw new Error('模型沒有有效幾何');
+      Math.max(size.x, size.y, size.z) <= 0) throw new Error('Model has no valid geometry');
   const width = Number(f.w) || 1000;
   const depth = Number(f.d) || Number(f.h) || 1000;
   const scaleX = width / 1000 / Math.max(.001, size.x);

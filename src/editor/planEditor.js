@@ -36,77 +36,41 @@ const WALLS=[], WINS=[], DOORS=[], SLIDES=[], ROOMS=[];
 let WALL_SEGMENTS = [];
 const ANGLED_WALLS = [];
 
-/* ======================= 多語言（繁體中文 / English，預設繁體中文） ======================= */
+/* ======================= Language (English default) ======================= */
 const LANG_KEY = 'huxing-lang';
-const LANGS = ["en", "zh", "zh-TW", "ja", "ko", "tr", "ru", "vi", "th", "de", "es", "fr", "uk", "pl", "pt-BR", "ar", "fa", "id", "it", "el", "zht"];
-let LANG = (() => { try { const l = localStorage.getItem('floorplan:locale') || localStorage.getItem(LANG_KEY); return l === 'zh-TW' ? 'zht' : LANGS.includes(l) ? l : 'en'; } catch(e) { return 'en'; } })();
-// 简 → 繁：先按词替換一字多义的字，再逐字查表（表由 OpenCC s2tw 按本頁用到的字生成）
-const S2T_PHRASES = [
-  ['布置','佈置'],['布局','佈局'],['台面','檯面'],['复制','複製'],
-  ['户型','戶型'],['房间','房間'],['家具库','家具庫'],['平面图','平面圖'],
-  ['选择','選取'],['测量','量測'],['拆改','拆除／變更'],['导入','匯入'],['导出','匯出'],['漫游','漫遊']
-];
-const S2T = new Map(('与與两兩个個为為书書于於仅僅从從价價会會传傳体體余餘侧側倾傾储儲儿兒关關内內写寫净淨准準击擊则則刚剛删刪制製办辦动動势勢区區单單占佔卧臥卫衛厅廳历歷压壓厨廚双雙发發变變叶葉后後吗嗎听聽启啟哑啞围圍图圖圆圓场場坐座块塊垫墊墙牆处處备備复復头頭妆妝婴嬰实實宽寬对對导導层層屉屜属屬岛島带帶干乾并並库庫应應开開当當径徑态態总總悬懸懒懶户戶护護拟擬择擇挂掛挡擋挤擠损損换換据據摆擺摇搖撑撐数數无無时時显顯暂暫机機杂雜杆桿条條来來松鬆构構柜櫃标標栈棧栏欄样樣梁樑棱稜椭橢横橫橱櫥气氣没沒注註浅淺测測浏瀏游遊滚滾满滿灯燈灵靈点點热熱状狀独獨环環现現电電画畫监監盖蓋盘盤砖磚确確离離积積称稱竖豎筑築签籤类類约約级級线線结結绕繞绘繪给給统統继繼绿綠缀綴编編缝縫缩縮网網联聯脚腳获獲虚虛装裝见見视視览覽触觸计計认認让讓议議记記设設识識译譯该該语語请請读讀调調负負败敗质質贴貼赶趕转轉轮輪软軟轴軸轻輕载載较較辅輔辑輯边邊过過这這进進远遠适適选選邻鄰里裡针針钢鋼钮鈕铰鉸铺鋪销銷锁鎖键鍵镜鏡长長门門闭閉闲閒间間阅閱阳陽阴陰阶階随隨隐隱静靜页頁顶頂项項顺順颜顏飘飄飞飛马馬鸟鳥齐齊龙龍').match(/../gu).map(p => [...p]));
-const TW_TERMS = [['没有可撤销的操作','沒有可復原的操作'],['撤销','復原'],['撤銷','復原'],['可撤销','可復原'],['可撤銷','可復原'],['户型装修设计','房型室內設計'],['户型装修方案','房型室內設計方案'],['装修设计','室內設計'],['装修方案','設計方案'],['户型','房型'],['戶型','房型'],['入户门','入口門'],['入戶門','入口門'],['入户','入口'],['入戶','入口'],['鼠标左键','滑鼠左鍵'],['鼠标右键','滑鼠右鍵'],['鼠標左鍵','滑鼠左鍵'],['鼠標右鍵','滑鼠右鍵'],['鼠标','滑鼠'],['鼠標','滑鼠'],['左键','滑鼠左鍵'],['右键','滑鼠右鍵'],['左鍵','滑鼠左鍵'],['右鍵','滑鼠右鍵'],['点击','點擊'],['點選','點選'],['选中','選取'],['选择','選取'],['取消选择','取消選取'],['拖动','拖曳'],['拖動','拖曳'],['摇杆','搖桿'],['适应窗口','符合視窗'],['適應窗口','符合視窗'],['全屏','全螢幕'],['全螢幕幕','全螢幕'],['语言','語言'],['語言 / 語言','語言 / Language'],['清空所有家具家电','清空所有家具及家電'],['家具家电','家具與家電'],['布置','配置'],['佈置','配置'],['布局','格局'],['佈局','格局'],['燃气灶','瓦斯爐'],['燃氣灶','瓦斯爐'],['马桶','馬桶'],['淋浴房','淋浴間'],['飘窗','飄窗'],['橱柜台面','廚櫃檯面'],['橱柜','廚櫃'],['橱櫃','廚櫃'],['台面','檯面'],['绿植','植栽'],['綠植','植栽'],['大植栽','大型植栽'],['落地灯','立燈'],['落地燈','立燈'],['餐厨','餐廚'],['子女房','次臥室'],['小孩房','兒童房'],['休闲','休閒'],['茶几','茶几'],['过道','走道'],['洗衣池','洗衣槽'],['洗手盆','洗手台'],['水槽','水槽'],['干湿分离','乾濕分離'],['對開門冰箱','對開式冰箱'],['对开门冰箱','對開式冰箱'],['65 寸','65 吋'],['55 寸','55 吋'],['空调','冷氣'],['空調','冷氣'],['烘干机','烘衣機'],['烘乾機','烘衣機'],['储物柜','收納櫃'],['儲物櫃','收納櫃'],['柜机','落地式'],['櫃機','落地式'],['挂机','壁掛式'],['掛機','壁掛式'],['点门开关','點擊門片開關'],['开关门','開關門'],['點擊門片開關門','點擊門片開關'],['画面上拖曳','畫面上拖曳'],['拖曳摆放','拖曳擺放'],['平面图','平面圖'],['复制','複製'],['删除','刪除'],['清空','清空'],['占地面积','占地面積'],['适应','符合'],['默认','預設'],['恢复为','還原成'],['恢复','還原'],['測量','量測'],['测量','量測'],['贴墙吸附','貼齊牆面']];
-const s2t = s => {
-  const localized = TW_TERMS.reduce((a, [from, to]) => a.replaceAll(from, to), String(s ?? ''));
-  return S2T_PHRASES.reduce((a, [from, to]) => a.replaceAll(from, to), localized).replace(/[\u3400-\u9fff]/g, c => S2T.get(c) || c).replaceAll('滑鼠滑鼠', '滑鼠');
-};
-const tr = (zh, en) => {
+let LANG = 'en';
+const tr = (en) => {
   const translate = window.floorplanTranslate;
-  const fallback = en || zh;
-  if (LANG === 'en') {
-    if (!translate) return fallback;
-    const fromEnglish = translate(fallback);
-    return fromEnglish !== fallback ? fromEnglish : fallback;
-  }
-  if (LANG === 'zh-TW' || LANG === 'zht') {
-    const target = s2t(zh);
-    if (!translate) return target;
-    const fromTarget = translate(target);
-    if (fromTarget !== target) return fromTarget;
-    const fromZh = translate(zh);
-    if (fromZh !== zh) return fromZh;
-    return target;
-  }
-  if (LANG === 'zh') {
-    if (!translate) return zh;
-    const fromZh = translate(zh);
-    if (fromZh !== zh) return fromZh;
-    return zh;
-  }
+  const fallback = en;
   if (!translate) return fallback;
   const fromEnglish = translate(fallback);
-  if (fromEnglish !== fallback) return fromEnglish;
-  const fromChinese = translate(zh);
-  if (fromChinese !== zh) return fromChinese;
-  return fallback;
+  return fromEnglish !== fallback ? fromEnglish : fallback;
 };
 const T = (key, params) => window.floorplanTranslate?.(key, params) ?? key;
-// 內置的房間 / 材料 / 家具名稱存的是中文；英文界面下顯示譯名，用戶自己改過的名稱原樣顯示
+// Built-in room, material and furniture names are stored in English; custom names stay as entered
 const NAMES_EN = {
-  '主卧室':'Master Bedroom', '主卫浴':'Master Bath', '小孩房':"Kids' Room", '客卫浴':'Guest Bath', '洗衣阳台':'Laundry Balcony',
-  '子女房':"Children's Room", '厨房':'Kitchen', '餐厅':'Dining', '过道':'Hallway', '客厅':'Living Room', '休闲阳台':'Leisure Balcony',
-  '主卧飘窗':'Master Bay Window', '子女房飘窗':"Children's Bay Window",
-  '橡木地板':'Oak Flooring', '胡桃木地板':'Walnut Flooring', '800 地砖':'800 Tile', '600 地砖':'600 Tile', '大理石':'Marble',
-  '300 防滑砖':'300 Anti-slip Tile', '水磨石':'Terrazzo', '满铺地毯':'Wall-to-wall Carpet',
-  '卧室':'Bedroom', '餐厨':'Dining & Kitchen', '卫浴':'Bathroom', '家电':'Appliances', '书房 · 休闲':'Study & Leisure',
-  '双人床 1.8m':'Double Bed 1.8m', '双人床 1.5m':'Double Bed 1.5m', '双人床':'Double Bed', '单人床':'Single Bed', '婴儿床':'Crib',
-  '床头柜':'Nightstand', '衣柜':'Wardrobe', '小衣柜':'Small Wardrobe', '梳妆台':'Dresser', '书桌':'Desk', '椅子':'Chair',
-  '书架':'Bookshelf', '飘窗垫':'Bay Cushion', '三人沙发':'3-Seat Sofa', '双人沙发':'Loveseat', '转角沙发':'Corner Sofa',
-  '单人沙发':'Armchair', '懒人沙发':'Beanbag', '茶几':'Coffee Table', '边几':'Side Table', '电视柜':'TV Stand', '地毯':'Rug',
-  '鞋柜':'Shoe Cabinet', '玄关柜':'Entry Cabinet', '落地灯':'Floor Lamp', '绿植':'Plant', '大绿植':'Large Plant',
-  '餐桌':'Dining Table', '六人餐桌':'6-Seat Dining Table', '圆桌':'Round Table', '餐椅':'Dining Chair', '岛台':'Kitchen Island',
-  '吧椅':'Bar Stool', '橱柜台面':'Kitchen Counter', '燃气灶':'Gas Stove', '水槽':'Sink', '冰箱':'Fridge', '餐边柜':'Sideboard',
-  '马桶':'Toilet', '免治馬桶':'Bidet Toilet', '浴室柜':'Vanity', '双盆浴室柜':'Double Vanity', '淋浴房':'Shower', '淋浴区':'Shower Area', '浴缸':'Bathtub',
-  '洗衣机':'Washer', '洗衣池':'Laundry Sink', '电热水器':'Water Heater', '储物柜':'Storage Cabinet', '65 寸电视':'65" TV',
-  '55 寸电视':'55" TV', '对开门冰箱':'French-door Fridge', '柜机空调':'Floor AC', '挂机空调':'Wall AC', '洗碗机':'Dishwasher',
-  '蒸烤箱高柜':'Oven Tower', '烘干机':'Dryer', '空气净化器':'Air Purifier', '长书桌':'Long Desk', '办公椅':'Office Chair',
-  '大书架':'Large Bookshelf', '立式钢琴':'Upright Piano', '跑步机':'Treadmill', '阅读椅':'Reading Chair', '茶桌':'Tea Table', '休闲椅':'Lounge Chair',
+  'Master Bedroom':'Master Bedroom', 'Master Bath':'Master Bath', 'Kids Room':"Kids' Room", 'Guest Bath':'Guest Bath', 'Laundry Balcony':'Laundry Balcony',
+  'Children Room':"Children's Room", 'Kitchen':'Kitchen', 'Dining':'Dining', 'Hallway':'Hallway', 'Living Room':'Living Room', 'Leisure Balcony':'Leisure Balcony',
+  'Master Bay Window':'Master Bay Window', "Children's Bay Window":"Children's Bay Window",
+  'Oak Flooring':'Oak Flooring', 'Walnut Flooring':'Walnut Flooring', '800 Tile':'800 Tile', '600 Tile':'600 Tile', 'Marble':'Marble',
+  '300 Anti-slip Tile':'300 Anti-slip Tile', 'Terrazzo':'Terrazzo', 'Wall-to-wall Carpet':'Wall-to-wall Carpet',
+  'Bedroom':'Bedroom', 'Dining & Kitchen':'Dining & Kitchen', 'Bathroom':'Bathroom', 'Appliances':'Appliances', 'Study & Leisure':'Study & Leisure',
+  'Double Bed 1.8m':'Double Bed 1.8m', 'Double Bed 1.5m':'Double Bed 1.5m', 'Double Bed':'Double Bed', 'Single Bed':'Single Bed', 'Crib':'Crib',
+  'Nightstand':'Nightstand', 'Wardrobe':'Wardrobe', 'Small Wardrobe':'Small Wardrobe', 'Dresser':'Dresser', 'Desk':'Desk', 'Chair':'Chair',
+  'Bookshelf':'Bookshelf', 'Bay Cushion':'Bay Cushion', '3-Seat Sofa':'3-Seat Sofa', 'Loveseat':'Loveseat', 'Corner Sofa':'Corner Sofa',
+  'Armchair':'Armchair', 'Beanbag':'Beanbag', 'Coffee Table':'Coffee Table', 'Side Table':'Side Table', 'TV Stand':'TV Stand', 'Rug':'Rug',
+  'Shoe Cabinet':'Shoe Cabinet', 'Entry Cabinet':'Entry Cabinet', 'Floor Lamp':'Floor Lamp', 'Plant':'Plant', 'Large Plant':'Large Plant',
+  'Dining Table':'Dining Table', '6-Seat Dining Table':'6-Seat Dining Table', 'Round Table':'Round Table', 'Dining Chair':'Dining Chair', 'Kitchen Island':'Kitchen Island',
+  'Bar Stool':'Bar Stool', 'Kitchen Counter':'Kitchen Counter', 'Gas Stove':'Gas Stove', 'Sink':'Sink', 'Fridge':'Fridge', 'Sideboard':'Sideboard',
+  'Toilet':'Toilet', 'Bidet Toilet':'Bidet Toilet', 'Vanity':'Vanity', 'Double Vanity':'Double Vanity', 'Shower':'Shower', 'Shower Area':'Shower Area', 'Bathtub':'Bathtub',
+  'Washer':'Washer', 'Laundry Sink':'Laundry Sink', 'Water Heater':'Water Heater', 'Storage Cabinet':'Storage Cabinet', '65" TV':'65" TV',
+  '55" TV':'55" TV', 'French-door Fridge':'French-door Fridge', 'Floor AC':'Floor AC', 'Wall AC':'Wall AC', 'Dishwasher':'Dishwasher',
+  'Oven Tower':'Oven Tower', 'Dryer':'Dryer', 'Air Purifier':'Air Purifier', 'Long Desk':'Long Desk', 'Office Chair':'Office Chair',
+  'Large Bookshelf':'Large Bookshelf', 'Upright Piano':'Upright Piano', 'Treadmill':'Treadmill', 'Reading Chair':'Reading Chair', 'Tea Table':'Tea Table', 'Lounge Chair':'Lounge Chair',
 };
 const ROOM_NAME_KEYS = {
-  '小孩房':'ui.kids.room', '兒童房':'ui.kids.room', "Kids' Room":'ui.kids.room', 'Kids’ Room':'ui.kids.room', 'Kids Room':'ui.kids.room',
-  '子女房':'ui.children.room', '次臥室':'ui.children.room', "Children's Room":'ui.children.room', 'Children’s Room':'ui.children.room', 'Children Room':'ui.children.room'
+  'Kids Room':'ui.kids.room', 'Kids\' Room':'ui.kids.room', "Kids' Room":'ui.kids.room', 'Kids’ Room':'ui.kids.room', 'Kids Room':'ui.kids.room',
+  'Children Room':'ui.children.room', 'Children Room':'ui.children.room', "Children's Room":'ui.children.room', 'Children’s Room':'ui.children.room', 'Children Room':'ui.children.room'
 };
 const nm = s => {
   const normalized = String(s ?? '').trim().replace(/[‘’]/g, "'");
@@ -114,15 +78,15 @@ const nm = s => {
   if (roomKey) return T(roomKey);
   const direct=window.floorplanTranslate?.(s) ?? s;
   if (direct !== s) return direct;
-  const english=NAMES_EN[s] ?? Object.entries(NAMES_EN).find(([key]) => s2t(key) === s2t(s))?.[1] ?? s;
+  const english=NAMES_EN[s] ?? s;
   return window.floorplanTranslate?.(english) ?? english;
 };
-// 靜態文案：元素上寫 data-en / data-en-title，中文原文首次切換時存進 dataset
+// Static copy: elements use data-en / data-en-title; original text is stored in dataset on first switch
 function applyStaticLang(){
-  document.documentElement.lang = LANG === 'zht' ? 'zh-TW' : LANG;
-  document.title = tr('房型室內設計', 'Floor Plan Designer');
-  document.querySelectorAll('[data-en]').forEach(el => { if (el.closest('.ribbon, .admin-page, .login-page, .help-overlay')) return; el.dataset.zh ??= el.textContent; el.textContent = tr(el.dataset.zh, el.dataset.en); });
-  document.querySelectorAll('[data-en-title]').forEach(el => { if (el.closest('.ribbon, .admin-page, .login-page, .help-overlay')) return; el.dataset.zhTitle ??= el.title; el.title = tr(el.dataset.zhTitle, el.dataset.enTitle); });
+  document.documentElement.lang = 'en';
+  document.title = 'Floor Plan Designer';
+  document.querySelectorAll('[data-en]').forEach(el => { if (el.closest('.ribbon, .admin-page, .login-page, .help-overlay')) return; el.dataset.zh ??= el.textContent; el.textContent = el.dataset.en; });
+  document.querySelectorAll('[data-en-title]').forEach(el => { if (el.closest('.ribbon, .admin-page, .login-page, .help-overlay')) return; el.dataset.zhTitle ??= el.title; el.title = el.dataset.enTitle; });
   document.querySelectorAll('#langSel [data-lang]').forEach(b => { const on = b.dataset.lang === LANG; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
@@ -138,13 +102,13 @@ function applyLayoutGeometry(type){
   DOORS.splice(0, DOORS.length, ...structuredClone(doors));
   SLIDES.splice(0, SLIDES.length, ...structuredClone(p.slides || []));
 }
-// 將建築格局中的固定窗戶變成和家具庫相同的可編輯物件。
-// 幾何矩形永遠保持 axis-aligned，直向窗戶使用旋轉 90 度表示。
+// Turn fixed layout windows into editable objects like catalog furniture.
+// Geometry rectangles stay axis-aligned; vertical windows are represented with a 90 degree rotation.
 function moveArchitecturalWindowsIntoFurniture(furniture) {
   if (!WINS.length) return;
   const converted = WINS.map(([x0,y0,x1,y1]) => {
     const horizontal = x1 - x0 >= y1 - y0;
-    return F('windowbuilt', '建築窗戶', (x0+x1)/2, (y0+y1)/2,
+    return F('windowbuilt', 'Architectural Window', (x0+x1)/2, (y0+y1)/2,
       horizontal ? x1-x0 : y1-y0,
       horizontal ? y1-y0 : x1-x0,
       horizontal ? 0 : 90, '#b9dce9');
@@ -175,8 +139,8 @@ export function blankProjectSnapshot(){
 const STORE = 'huxing-design-v1';
 const ARCHITECTURE_VERSION = 2;
 
-// 所有結構性資料集中在 architecture；畫面上的 WALLS／WINS／DOORS／ROOMS
-// 只是目前格局的工作副本。如此牆、窗、門和房間能與家具一起被永久保存。
+// All structural data lives in architecture; on-screen WALLS/WINS/DOORS/ROOMS
+// are working copies of the current layout so walls, windows, doors and rooms persist with furniture.
 function captureArchitecture(roomSettings = {}){
   return {
     version: ARCHITECTURE_VERSION,
@@ -221,15 +185,15 @@ function fixState(s){
   const type = LAYOUT_GUIDES[s.layoutType] ? s.layoutType : '3';
   const d = makeState(type);
   const savedArchitectureVersion = Number(s?.architecture?.version || 0);
-  // 尊重使用者已儲存的建築修改；僅無效或缺少架構時才使用預設房型。
+  // Respect saved architecture edits; use the default layout only when architecture is missing or invalid.
   const shouldRefreshDefaultArchitecture = !hasArchitecture(s.architecture);
   if (!shouldRefreshDefaultArchitecture && restoreArchitecture(s.architecture)) {
     // keep saved architecture
   } else {
     applyLayoutGeometry(type);
   }
-  // 舊版的 architecture.windows 不可操作：載入時轉成家具物件並清掉舊窗。
-  // 當舊快取刷新房型時，依現有座標比對以免產生重複窗戶。
+  // Legacy architecture.windows are not interactive: convert them to furniture on load and clear the old windows.
+  // When an old cache refreshes a layout, match existing coordinates to avoid duplicate windows.
   const convertedWindows = [];
   moveArchitecturalWindowsIntoFurniture(convertedWindows);
   for (const f of convertedWindows) {
@@ -245,17 +209,17 @@ function fixState(s){
   s.demolished = s.demolished || [];
   s.measures = s.measures || [];
   s.archVersion = s.archVersion || 0;
-  s.architecture = captureArchitecture(s.rooms); // 舊版方案載入時自動升級
+  s.architecture = captureArchitecture(s.rooms); // auto-upgrade legacy projects on load
   return s;
 }
 
 const PX_MM = 25.4 / 96;                       // 1 CSS px = 0.2646 mm
-const COARSE = matchMedia('(pointer:coarse)').matches;   // iPad / 手機等觸屏為主的設備
-const TAP = COARSE ? 9 : 4;                    // 手指按下後移動超過該像素才算拖曳
+const COARSE = matchMedia('(pointer:coarse)').matches;   // touch-first devices such as iPad / phones
+const TAP = COARSE ? 9 : 4;                    // movement beyond this pixel threshold counts as a drag
 const narrow = () => matchMedia('(max-width:1100px)').matches;
 let BOUNDS = {x:-1850, y:-1750, w:15600, h:14100};
-// 一房參考圖是較緊湊的 9m 外框，不能再使用三房的 10.56m 畫布，
-// 否則平面會被大量空白稀釋，視覺比例就會與提供的配置圖相差太多。
+// The 1-bedroom reference uses a compact 9 m frame and cannot reuse the 3-bedroom 10.56 m canvas,
+// otherwise the plan is diluted by empty space and no longer matches the reference drawing.
 function setPlanBounds(type){
   BOUNDS = type === '1'
     ? {x:-1500, y:-1550, w:13300, h:12100}
@@ -265,7 +229,7 @@ const $ = s => document.querySelector(s);
 const svg = $('#plan');
 
 
-/* ======================= 狀態 / 歷史 / 存儲 ======================= */
+/* ======================= State / history / storage ======================= */
 const initialStoredProject = load();
 const projectStore = createProjectStore(initialStoredProject || defaultState());
 let state = projectStore.getState();
@@ -305,12 +269,12 @@ function renderMarquee(){
   const extra=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(10,132,255,.12)" stroke="#0a84ff" stroke-width="1.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   const node=$('#gSel'); if(node) node.insertAdjacentHTML('beforeend', extra);
 }
-function applyFurnitureArrangement(mode){const items=selectedFurniture();if(items.length<2){toast(tr('請按住 Shift 選取至少 2 件家具', 'Hold Shift to select at least 2 items'));return;}const changes=mode.startsWith('distribute')?distributeFurniture(items,mode):alignFurniture(items,mode);if(!changes.length){toast(tr('此功能至少需要 3 件家具', 'This feature requires at least 3 items'));return;}mutate(()=>{for(const change of changes){const f=getF(change.id);if(f){f.cx=change.cx;f.cy=change.cy;}}});toast(tr('已完成家具排列', 'Furniture arranged'));}
+function applyFurnitureArrangement(mode){const items=selectedFurniture();if(items.length<2){toast('Hold Shift to select at least 2 items');return;}const changes=mode.startsWith('distribute')?distributeFurniture(items,mode):alignFurniture(items,mode);if(!changes.length){toast('This feature requires at least 3 items');return;}mutate(()=>{for(const change of changes){const f=getF(change.id);if(f){f.cx=change.cx;f.cy=change.cy;}}});toast('Furniture arranged');}
 function refreshArrangementButtons(){document.querySelectorAll('[data-furn-arrange]').forEach(b=>{b.disabled=multiFurniture.size<2;});}
 function refreshGroupButtons(){const n=selectedFurniture().length;document.querySelectorAll('[data-furn-group]').forEach(b=>{b.disabled=b.dataset.furnGroup==='create'?n<2:!selectedFurniture().some(f=>f.groupId);});}
-function rotateFurnitureSelection(degrees){const selected=selectedFurniture();if(!selected.length)return toast(tr('請先選取家具', 'Please select furniture first'));if(!Number.isFinite(degrees))return toast(tr('請輸入有效的角度', 'Please enter a valid angle'));const changes=rotateFurnitureSet(selected,degrees);mutate(()=>{for(const change of changes){const f=getF(change.id);if(f)Object.assign(f,change);}});}
-function groupFurnitureSelection(){const selected=selectedFurniture();if(selected.length<2)return toast(tr('請至少選取兩件家具', 'Please select at least 2 items'));const groupId=uid();mutate(()=>{const oldGroups=new Set(selected.map(f=>f.groupId).filter(Boolean));const all=state.furniture.filter(f=>selected.some(x=>x.id===f.id)||oldGroups.has(f.groupId));makeFurnitureGroup(all,groupId);for(const item of all)multiFurniture.add(item.id);});toast(tr('已建立家具群組', 'Furniture grouped'));}
-function ungroupFurnitureSelection(){const selected=selectedFurniture(),ids=new Set(selected.map(f=>f.groupId).filter(Boolean));if(!ids.size)return toast(tr('所選家具尚未群組', 'Selected furniture is not grouped'));mutate(()=>clearFurnitureGroup(state.furniture,ids));toast(tr('已解除群組', 'Group disbanded'));}
+function rotateFurnitureSelection(degrees){const selected=selectedFurniture();if(!selected.length)return toast('Please select furniture first');if(!Number.isFinite(degrees))return toast('Please enter a valid angle');const changes=rotateFurnitureSet(selected,degrees);mutate(()=>{for(const change of changes){const f=getF(change.id);if(f)Object.assign(f,change);}});}
+function groupFurnitureSelection(){const selected=selectedFurniture();if(selected.length<2)return toast('Please select at least 2 items');const groupId=uid();mutate(()=>{const oldGroups=new Set(selected.map(f=>f.groupId).filter(Boolean));const all=state.furniture.filter(f=>selected.some(x=>x.id===f.id)||oldGroups.has(f.groupId));makeFurnitureGroup(all,groupId);for(const item of all)multiFurniture.add(item.id);});toast('Furniture grouped');}
+function ungroupFurnitureSelection(){const selected=selectedFurniture(),ids=new Set(selected.map(f=>f.groupId).filter(Boolean));if(!ids.size)return toast('Selected furniture is not grouped');mutate(()=>clearFurnitureGroup(state.furniture,ids));toast('Group disbanded');}
 
 
 function save(){
@@ -318,18 +282,18 @@ function save(){
   const legacyOK=saveLegacyProject(state);
   // Persistent backup failures should not roll back a successful edit.
   const reportBackupError = e => {
-    console.error('方案備份失敗', e);
-    window.dispatchEvent(new CustomEvent('floorplan:storage-error', {detail:{message:'方案備份失敗，請使用 JSON 匯出保存'}}));
+    console.error('Project backup failed', e);
+    window.dispatchEvent(new CustomEvent('floorplan:storage-error', {detail:{message:'Project backup failed. Export JSON to save.'}}));
   };
   try {
     queueProjectBackup(state).catch(reportBackupError);
   } catch (error) {
     reportBackupError(error);
   }
-  if(!legacyOK) toast(tr('本機儲存空間不足，正嘗試 IndexedDB 備份', 'Local storage low; attempting IndexedDB backup'));
+  if(!legacyOK) toast('Local storage low; attempting IndexedDB backup');
 }
 const snap = () => history.snapshot(state);
-// 拖曳 / 導入 / 重設共用同一筆提交機制，未改變內容不會清空 redo。
+// Drag / import / reset share one commit path; unchanged content does not clear redo.
 // Changes from the 2D editor and the 3D scene must pass through this
 // transaction boundary, including pointer drags finalized on pointerup.
 function recordChange(before){
@@ -365,15 +329,15 @@ function restoreSnapshot(next){
   validateSel(); save(); renderAll();
   return true;
 }
-function undo(){ if (!restoreSnapshot(history.undo(state))) toast(tr('沒有可復原的操作', 'Nothing to undo')); }
+function undo(){ if (!restoreSnapshot(history.undo(state))) toast('Nothing to undo'); }
 function redo(){ restoreSnapshot(history.redo(state)); }
 function validateSel(){ if (ui.sel?.kind==='furn' && !getF(ui.sel.id)) ui.sel = null; syncMultiSelection();refreshGroupButtons(); }
 const getF = id => state.furniture.find(f => f.id === id);
 
-/* ======================= 几何工具 ======================= */
+/* ======================= Geometry helpers ======================= */
 function snapRects(){ return WALLS.filter((w,i) => !state.demolished.includes('w'+i)).concat(WINS); }
 
-/* ======================= 顏色 / 材質圖案 ======================= */
+/* ======================= Colors / material patterns ======================= */
 function hex2rgb(h){ h = h.replace('#',''); if (h.length===3) h = h.split('').map(c=>c+c).join(''); const n = parseInt(h,16); return [(n>>16)&255,(n>>8)&255,n&255]; }
 function shade(h,k){ const f = v => Math.max(0,Math.min(255,Math.round(k>1 ? v+(255-v)*(k-1)*2 : v*k))); return '#'+hex2rgb(h).map(v=>f(v).toString(16).padStart(2,'0')).join(''); }
 
@@ -414,7 +378,7 @@ function buildDefs(){
     </filter>`;
 }
 
-/* ======================= 家具圖例 (現代簡約 · 平面色塊風) ======================= */
+/* ======================= Furniture symbols (modern flat color style) ======================= */
 const ST = 'stroke="#443f3b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const ST_FINE = 'stroke="#7d7368" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const ST_FAINT = 'stroke="#b2a89c" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
@@ -463,7 +427,7 @@ function laptopSvg(cx, cy, w = 240, d = 160) {
     <rect x="${tx}" y="${ty}" width="${tw}" height="${th}" rx="2" fill="#cbd5e1" ${ST_FAINT}/>`;
 }
 
-/* ======================= 手繪水彩風格 (Style 3 — 手繪呈現風格) ======================= */
+/* ======================= Hand-drawn watercolor style (Style 3) ======================= */
 const HD_ST = 'stroke="#43362a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const HD_FINE = 'stroke="#6c5a48" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const HD_FAINT = 'stroke="#9c8774" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
@@ -579,7 +543,7 @@ function handDrawnFurnSVG(t, w, d, c) {
     }
     case 'bed': {
       if (w < 1350) {
-        // 單人床 (Style 3 手繪單人床：橡木床框、白枕頭、暖粉綠棉被反折與裝飾縫線)
+        // Single bed (Style 3: oak frame, white pillow, warm sage duvet fold and stitching)
         const pw = Math.min(w - 160, 520), ph = Math.min(270, d * 0.16);
         const px = x + (w - pw) / 2, py = y + 105;
         const by = y + d * 0.46, bh = y + d - 28 - by;
@@ -593,7 +557,7 @@ function handDrawnFurnSVG(t, w, d, c) {
           + hdLn(x + 28, by + 75, x + w - 28, by + 75, 'stroke="#566e54" stroke-dasharray="8 6"')
           + hdRc(x + 10, y + d - 18, w - 20, 14, '#bfa182', 'rx="4"');
       }
-      // 雙人床 (Style 3 手繪雙人床：溫潤橡木床頭板、雙白枕、橄欖綠被褶、焦糖暖橘床尾飾巾)
+      // Double bed (Style 3: oak headboard, two white pillows, olive duvet folds, caramel runner)
       const pw = (w - 160) / 2, ph = Math.min(300, d * 0.17), py = y + 115;
       const dy = py + ph + 35;
       const ry = y + d * 0.62, rh = y + d - 28 - ry;
@@ -613,7 +577,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdRc(x + 10, y + d - 18, w - 20, 14, '#bfa182', 'rx="4"');
     }
     case 'sofa': {
-      // Style 3 手繪亞麻沙發：溫潤燕麥棉麻底座、豐厚飽滿靠背、角落焦糖紅與鼠尾草綠雙抱枕
+      // Style 3 linen sofa: oat linen base, full back, caramel and sage pillows
       const col = c || '#eae2d5';
       const aw = Math.min(180, Math.max(110, w * 0.11)), bd = Math.min(220, Math.max(140, d * 0.25));
       const n = w >= 1900 ? 3 : 2, cw = (w - 2 * aw - 28) / n;
@@ -632,7 +596,7 @@ function handDrawnFurnSVG(t, w, d, c) {
       return s;
     }
     case 'cornersofa': {
-      // Style 3 手繪轉角沙發：L型燕麥米白座墊、飽滿圓角轉角、點綴三顆焦糖與灰綠抱枕
+      // Style 3 corner sofa: L-shaped oat seats, rounded corner, three caramel and sage pillows
       const col = c || '#eae2d5';
       const cw = Math.min(1050, w * 0.38), sd = Math.min(950, d * 0.48), b = 180;
       let s = hdPa(`M${x+30} ${y} H${x+w-50} Q${x+w} ${y} ${x+w} ${y+50} V${y+d-30} Q${x+w} ${y+d} ${x+w-30} ${y+d} H${x+w-cw+30} Q${x+w-cw} ${y+d} ${x+w-cw} ${y+d-30} V${y+sd+30} Q${x+w-cw} ${y+sd} ${x+w-cw-30} ${y+sd} H${x+30} Q${x} ${y+sd} ${x} ${y+sd-30} V${y+30} Q${x} ${y} ${x+30} ${y} Z`, '#d6ccbe');
@@ -648,7 +612,7 @@ function handDrawnFurnSVG(t, w, d, c) {
       return s;
     }
     case 'armchair': {
-      // Style 3 手繪單人休閒沙發：草綠／燕麥色飽滿軟包、圓潤扶手與跳色焦糖抱枕
+      // Style 3 lounge chair: sage/oat upholstery, rounded arms and caramel accent pillow
       const col = c || '#728970';
       const aw = Math.min(150, Math.max(100, w * 0.17)), bd = Math.min(200, Math.max(120, d * 0.25));
       const cw = w - 2 * aw - 24;
@@ -664,7 +628,7 @@ function handDrawnFurnSVG(t, w, d, c) {
       return s;
     }
     case 'nightstand': {
-      // Style 3 手繪床頭櫃：暖橡木邊几、溫潤發光陶瓷小夜燈、手繪小書本
+      // Style 3 nightstand: warm oak side table, glowing ceramic lamp, small book
       return hdRc(x, y, w, d, '#cca986', 'rx="16"')
         + hdRc(x + 10, y + 10, w - 20, d - 20, '#dbbfa0', 'rx="12"')
         + `<circle cx="${x + w * 0.72}" cy="${y + d * 0.35}" r="${w * 0.22}" fill="#fff4d4" ${HD_ST}/>`
@@ -672,7 +636,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdBook(x + w * 0.14, y + d * 0.48, w * 0.38, d * 0.36, '#be654d', -12);
     }
     case 'wardrobe': {
-      // Style 3 手繪大衣櫃：溫潤原木質感、門縫線與精緻金屬把手
+      // Style 3 wardrobe: wood grain, door seams and metal handles
       const n = w >= 1500 ? 3 : 2, pw = (w - 20) / n;
       let s = hdRc(x, y, w, d, '#cca986', 'rx="8"');
       for (let i = 0; i < n; i++) {
@@ -684,7 +648,7 @@ function handDrawnFurnSVG(t, w, d, c) {
       return s;
     }
     case 'desk': {
-      // Style 3 手繪書桌：溫暖橡木桌面、筆電、熱咖啡馬克杯、多肉植物盆栽
+      // Style 3 desk: oak top, laptop, coffee mug, succulent
       const lw = Math.min(320, w * 0.26), ld = Math.min(200, d * 0.4);
       return hdRc(x, y, w, d, '#cca986', 'rx="12"')
         + hdRc(x + 10, y + 10, w - 20, d - 20, '#dbbfa0', 'rx="8"')
@@ -693,7 +657,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdPlantSvg(x + 160, 0, Math.min(68, d * 0.14), '#bf7049', '#4d7553');
     }
     case 'officechair': {
-      // Style 3 手繪人體工學椅：五星滾輪底座、深藍灰圓角軟包與透氣靠背
+      // Style 3 ergonomic chair: five-star base, blue-gray seat and breathable back
       let s = '';
       for (let k = 0; k < 5; k++) s += `<line x1="0" y1="0" x2="0" y2="${m * 0.48}" transform="rotate(${k * 72})" stroke="#43362a" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
         <circle cx="0" cy="${m * 0.48}" r="12" transform="rotate(${k * 72})" fill="#2d2218"/>`;
@@ -704,13 +668,13 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdRc(x + w * 0.86, y + d * 0.3, w * 0.1, d * 0.36, '#384350', 'rx="12"');
     }
     case 'chair': {
-      // Style 3 手繪餐椅：弧形原木椅背、焦糖紅／鼠尾草綠溫潤軟墊
+      // Style 3 dining chair: curved wood back, caramel/sage cushion
       return hdRc(x + 20, y, w - 40, d * 0.22, '#5c4634', 'rx="12"')
         + hdRc(x + 24, y + d * 0.18, w - 48, d * 0.76, c || '#be654d', 'rx="20"')
         + hdLn(x + 36, y + d - 20, x + w - 36, y + d - 20, HD_FAINT);
     }
     case 'table': {
-      // Style 3 手繪餐桌：長圓角原木長餐桌、中央尤加利綠葉花瓶、四把焦糖與灰綠餐椅
+      // Style 3 dining table: rounded oak table, eucalyptus vase, four caramel and sage chairs
       const col = c || '#cca986';
       let s = hdRc(x + w * 0.05, y, w * 0.9, d, col, 'rx="24"')
         + hdRc(x + w * 0.05 + 10, y + 10, w * 0.9 - 20, d - 20, '#dbbfa0', 'rx="18"')
@@ -727,7 +691,7 @@ function handDrawnFurnSVG(t, w, d, c) {
       return s;
     }
     case 'roundtable': {
-      // Style 3 手繪圓桌：橡木圓桌、中央綠葉陶瓶、四向焦糖紅餐椅
+      // Style 3 round table: oak top, ceramic vase, four caramel chairs
       let s = hdEc(0, 0, w/2, d/2, '#cca986') + hdEc(0, 0, w/2 - 14, d/2 - 14, '#dbbfa0')
         + hdPlantSvg(0, 0, w * 0.18, '#bf7049', '#4d7553');
       const r = w/2, cr = w * 0.16;
@@ -739,25 +703,25 @@ function handDrawnFurnSVG(t, w, d, c) {
     }
     case 'coffeetable': {
       if (Math.abs(w - d) < 120) {
-        // Style 3 圓形茶几 (Ø 80 手繪風)：白大理石紋圓台面、書籍、咖啡杯、多肉植物
+        // Style 3 round coffee table (Ø 80): marble top, books, mug, succulent
         return hdEc(0, 0, w/2, d/2, '#f6efe6')
           + hdPa(`M${-w*0.2} ${-d*0.3} Q0 ${-d*0.1} ${w*0.3} ${-d*0.25}`, 'none', 'stroke="#ded3c3" stroke-width="1.5"')
           + hdBook(-w * 0.28, -d * 0.12, w * 0.28, d * 0.36, '#475569', -12)
           + hdCup(0, d * 0.22, Math.min(22, w * 0.12))
           + hdPlantSvg(w * 0.2, -d * 0.14, w * 0.15, '#bf7049', '#4d7553');
       }
-      // Style 3 花生豆型茶几：柔和天然原木曲面、藝術書本與咖啡杯
+      // Style 3 kidney coffee table: curved wood, art book and mug
       return `<path d="M${x+w*0.2} ${y+12} C${x+w*0.5} ${y+d*0.22} ${x+w*0.8} ${y+12} ${x+w-20} ${y+d*0.35} C${x+w} ${y+d*0.75} ${x+w*0.75} ${y+d-12} ${x+w*0.48} ${y+d-28} C${x+w*0.25} ${y+d-15} ${x+15} ${y+d*0.8} ${x+15} ${y+d*0.4} C${x+15} ${y+d*0.15} ${x+w*0.08} ${y+12} ${x+w*0.2} ${y+12}Z" fill="#cca986" ${HD_ST}/>`
         + hdBook(-w * 0.1, -d * 0.12, w * 0.24, d * 0.38, '#be654d', -15)
         + hdCup(w * 0.18, d * 0.1, Math.min(24, d * 0.12));
     }
     case 'sidetable': {
-      // Style 3 手繪邊几：圓形石面邊几與翠綠小植栽
+      // Style 3 side table: round stone top and small plant
       return hdEc(0, 0, w/2, d/2, '#f6efe6') + hdEc(0, 0, w/2 - 10, d/2 - 10, '#ede4d8')
         + hdPlantSvg(0, 0, w * 0.22, '#bf7049', '#4d7553');
     }
     case 'tvstand': {
-      // Style 3 手繪電視櫃：淡木櫃體、極窄邊框電視、端側翠綠小盆栽
+      // Style 3 TV stand: pale wood, slim TV, small plant
       return hdRc(x, y, w, d, '#cca986', 'rx="10"')
         + hdRc(x + 10, y + 10, w - 20, d - 20, '#dbbfa0', 'rx="6"')
         + hdRc(-180, y + d * 0.44, 360, d * 0.14, '#2d2218', 'rx="4"')
@@ -765,7 +729,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdPlantSvg(x + w - 180, 0, d * 0.24, '#bf7049', '#4d7553');
     }
     case 'bookshelf': {
-      // Style 3 手繪書架：多彩大地色書脊、中央點綴綠植
+      // Style 3 bookshelf: earth-tone spines and a plant
       let s = hdRc(x, y, w, d, '#cca986', 'rx="6"');
       const bookCols = ['#faf6ee','#475569','#be654d','#6b846b','#cca986','#334155','#e2e8f0','#bf7049'];
       let bx = x + 30;
@@ -784,7 +748,7 @@ function handDrawnFurnSVG(t, w, d, c) {
       return s;
     }
     case 'cabinet': case 'shoecab': {
-      // Style 3 手繪收納櫃／玄關櫃：木質收納格、溫暖格柵門、桌面綠植
+      // Style 3 storage / entry cabinet: wood cubbies, slatted doors, plant
       let s = hdRc(x, y, w, d, '#cca986', 'rx="8"')
         + hdRc(x + 10, y + 10, w * 0.38, d - 20, '#dbbfa0', 'rx="4"')
         + hdRc(x + w * 0.38 + 15, y + 10, w * 0.62 - 25, d - 20, '#eae0d2', 'rx="4"');
@@ -800,7 +764,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdEc(0, d/2 + 180, 160, 140, '#dbbfa0');
     }
     case 'counter': {
-      // Style 3 手繪廚房檯面：白大理石台面、嵌入式不銹鋼水槽、雙口黑晶瓦斯爐
+      // Style 3 kitchen counter: marble top, stainless sink, two-burner cooktop
       return hdRc(x, y, w, d, '#f6efe6', 'rx="8"')
         + hdRc(x + 120, y + 70, 560, d - 140, '#cbd5e1', 'rx="16"')
         + hdRc(x + 140, y + 90, 520, d - 180, '#94a3b8', 'rx="12"')
@@ -813,7 +777,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + `<circle cx="${x + w - 310}" cy="0" r="65" fill="#374151" ${HD_FINE}/>`;
     }
     case 'island': {
-      // Style 3 手繪中島：瀑布石材島台、嵌入式洗水槽、3 張草綠高腳吧椅
+      // Style 3 island: waterfall stone, sink, three sage bar stools
       return hdRc(x, y, w, d, '#f6efe6', 'rx="12"')
         + hdRc(-300, y + 100, 600, 400, '#cbd5e1', 'rx="16"')
         + `<circle cx="0" cy="${y + 300}" r="30" fill="#e2e8f0" ${HD_FINE}/>`
@@ -839,13 +803,13 @@ function handDrawnFurnSVG(t, w, d, c) {
         + `<circle cx="0" cy="${y + 35}" r="22" fill="#cbd5e1" ${HD_ST}/>`;
     }
     case 'fridge': {
-      // Style 3 手繪冰箱：拉絲淡灰、冷凍層縫線、精巧把手
+      // Style 3 fridge: brushed light gray, freezer seam, slim handle
       return hdRc(x, y, w, d, '#d5d9dd', 'rx="14"')
         + hdLn(x + 10, y + d * 0.68, x + w - 10, y + d * 0.68, 'stroke="#7c858e" stroke-width="2.5"')
         + hdRc(x + w * 0.2, y + d * 0.64, w * 0.6, 20, '#586576', 'rx="4"');
     }
     case 'washer': case 'dryer': {
-      // Style 3 手繪洗衣機：純白機身、大圓深色玻璃蓋、金屬圈反光
+      // Style 3 washer: white body, dark glass lid, metal ring
       return hdRc(x, y, w, d, '#ffffff', 'rx="14"')
         + hdLn(x + 10, y + 100, x + w - 10, y + 100, HD_FINE)
         + `<circle cx="${x + w - 130}" cy="${y + 50}" r="24" fill="#e2e8f0" ${HD_FINE}/>`
@@ -855,7 +819,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdEc(30, y + 310, 120, 80, 'rgba(255,255,255,0.22)', `transform="rotate(-25 30 ${y+310})"`);
     }
     case 'toilet': case 'bidettoilet': {
-      // Style 3 手繪馬桶：方正水箱、流線陶瓷座圈、雙沖水按鈕
+      // Style 3 toilet: square tank, ceramic seat, dual flush
       return hdRc(x + 20, y, w - 40, 200, '#ffffff', 'rx="16"')
         + hdRc(-35, y + 80, 70, 36, '#e2e8f0', 'rx="8"')
         + hdEc(0, y + 440, w * 0.46, d * 0.34, '#ffffff')
@@ -863,7 +827,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdEc(0, y + 460, w * 0.24, d * 0.16, '#e2e8f0');
     }
     case 'vanity': {
-      // Style 3 手繪浴室櫃：暖橡木邊櫃、陶瓷下嵌面盆、水龍頭
+      // Style 3 vanity: oak cabinet, undermount basin, faucet
       return hdRc(x, y, w, d, '#cca986', 'rx="10"')
         + hdRc(x + 50, y + 60, w - 100, d - 120, '#ffffff', 'rx="12"')
         + hdRc(x + 75, y + 85, w - 150, d - 170, '#f1f5f9', 'rx="8"')
@@ -871,7 +835,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdRc(-15, y + 30, 30, 50, '#cbd5e1', 'rx="6"');
     }
     case 'shower': {
-      // Style 3 手繪淋浴間：清透水藍玻璃隔屏、底盆與頂噴花灑
+      // Style 3 shower: clear blue glass, tray and rain head
       return hdRc(x, y, w, d, '#f1f5f9', 'rx="8"')
         + hdRc(x, y, 20, d, 'rgba(186,230,253,0.5)', 'stroke="#5d7285"')
         + hdRc(x, y + d - 20, w * 0.7, 20, 'rgba(186,230,253,0.5)', 'stroke="#5d7285"')
@@ -880,7 +844,7 @@ function handDrawnFurnSVG(t, w, d, c) {
         + hdRc(x + w - 210, y + 150, 60, 60, '#cbd5e1', 'rx="4"');
     }
     case 'bathtub': {
-      // Style 3 手繪浴缸 (海報亮點)：獨立蛋型圓角浴缸、清澈水綠波光、溫暖木質浴缸托盤、白毛巾與香氛蠟燭
+      // Style 3 bathtub: freestanding oval tub, water highlights, wood tray, towel and candle
       return hdRc(x, y, w, d, '#ffffff', 'rx="120"')
         + hdRc(x + 35, y + 30, w - 70, d - 60, '#c2e9eb', 'rx="95"')
         + hdRc(x + 70, y + 55, w - 140, d - 110, '#aee0e3', 'rx="80"')
@@ -891,11 +855,11 @@ function handDrawnFurnSVG(t, w, d, c) {
         + `<circle cx="${x + 110}" cy="0" r="24" fill="#cbd5e1" ${HD_FINE}/>`;
     }
     case 'plant': {
-      // Style 3 手繪植栽 (海報標誌性多層次綠植)：向外層層綻放的翠綠與深綠葉片、陶盆
+      // Style 3 plant: layered green leaves in a clay pot
       return hdPlantSvg(0, 0, m / 2, '#bf7049', '#4d7553');
     }
     case 'rug': {
-      // Style 3 手繪地毯：溫潤燕麥色天然棉麻織紋、流蘇與細膩幾何針腳
+      // Style 3 rug: oat linen weave, fringe and geometric stitching
       return hdRc(x, y, w, d, '#eae2d5', 'rx="30"')
         + hdRc(x + 70, y + 70, w - 140, d - 140, 'none', 'rx="20" stroke="#cbbfae" stroke-dasharray="8 6"');
     }
@@ -1007,51 +971,51 @@ function defaultFurnSVG(t,w,d,c){
     }
     case 'bed': {
       if (w < 1350) {
-        // 單人床 (90 × 200 風格)：粉綠色折疊棉被、白枕頭、淡木床框
+        // Single bed (90 × 200): sage folded duvet, white pillow, pale wood frame
         const pw = Math.min(w - 160, 520), ph = Math.min(270, d * 0.16);
         const px = x + (w - pw) / 2, py = y + 105;
         const by = y + d * 0.46, bh = y + d - 30 - by;
-        return rc(x, y, w, 70, '#c8ab8d', 'rx="6"') // 床頭板
-          + rc(x + 10, y + 60, w - 20, d - 70, '#d4bca2', 'rx="16"') // 床框
-          + rc(x + 22, y + 72, w - 44, d - 92, '#faf8f5', 'rx="12"') // 床單
-          + rc(px, py, pw, ph, '#ffffff', 'rx="28"') // 枕頭
-          + ln(px + pw * 0.3, py + ph / 2, px + pw * 0.7, py + ph / 2, ST_FAINT) // 枕頭折痕
-          + rc(x + 22, by, w - 44, bh, '#8ea896', 'rx="12"') // 粉綠色棉被
-          + rc(x + 22, by, w - 44, 75, '#9eb8a5', 'rx="8"') // 棉被反折
+        return rc(x, y, w, 70, '#c8ab8d', 'rx="6"') // headboard
+          + rc(x + 10, y + 60, w - 20, d - 70, '#d4bca2', 'rx="16"') // bed frame
+          + rc(x + 22, y + 72, w - 44, d - 92, '#faf8f5', 'rx="12"') // sheet
+          + rc(px, py, pw, ph, '#ffffff', 'rx="28"') // pillow
+          + ln(px + pw * 0.3, py + ph / 2, px + pw * 0.7, py + ph / 2, ST_FAINT) // pillow crease
+          + rc(x + 22, by, w - 44, bh, '#8ea896', 'rx="12"') // sage duvet
+          + rc(x + 22, by, w - 44, 75, '#9eb8a5', 'rx="8"') // duvet fold
           + ln(x + 30, by + 75, x + w - 30, by + 75, 'stroke="#6b8f75" stroke-dasharray="8 6"')
-          + rc(x + 10, y + d - 18, w - 20, 14, '#c8ab8d', 'rx="4"'); // 床尾框
+          + rc(x + 10, y + d - 18, w - 20, 14, '#c8ab8d', 'rx="4"'); // footboard
       }
-      // 雙人床 (150 × 200 / 180 × 200 風格)：雙枕頭、暖燕麥翻褶棉被、焦糖奶茶色床尾巾
+      // Double bed (150 × 200 / 180 × 200): two pillows, oat folded duvet, caramel runner
       const pw = (w - 160) / 2, ph = Math.min(300, d * 0.17), py = y + 115;
       const dy = py + ph + 35;
       const ry = y + d * 0.58, rh = y + d - 30 - ry;
-      return rc(x, y, w, 80, '#c8ab8d', 'rx="8"') // 床頭板
-        + rc(x + 10, y + 70, w - 20, d - 80, '#d4bca2', 'rx="18"') // 床框
-        + rc(x + 22, y + 82, w - 44, d - 102, '#faf8f5', 'rx="14"') // 白色床單
-        + rc(x + 35, py, pw - 20, ph, '#ffffff', 'rx="30"') // 左枕頭
+      return rc(x, y, w, 80, '#c8ab8d', 'rx="8"') // headboard
+        + rc(x + 10, y + 70, w - 20, d - 80, '#d4bca2', 'rx="18"') // bed frame
+        + rc(x + 22, y + 82, w - 44, d - 102, '#faf8f5', 'rx="14"') // white sheet
+        + rc(x + 35, py, pw - 20, ph, '#ffffff', 'rx="30"') // left pillow
         + ln(x + 55, py + ph / 2, x + 15 + pw, py + ph / 2, ST_FAINT)
-        + rc(x + 55 + pw, py, pw - 20, ph, '#ffffff', 'rx="30"') // 右枕頭
+        + rc(x + 55 + pw, py, pw - 20, ph, '#ffffff', 'rx="30"') // right pillow
         + ln(x + 75 + pw, py + ph / 2, x + 35 + 2 * pw, py + ph / 2, ST_FAINT)
-        + rc(x + 22, dy, w - 44, y + d - 30 - dy, '#f4efe8', 'rx="14"') // 翻摺棉被
-        + rc(x + 22, ry, w - 44, rh, '#d5bfab', 'rx="14"') // 暖駝色床尾飾巾
+        + rc(x + 22, dy, w - 44, y + d - 30 - dy, '#f4efe8', 'rx="14"') // folded duvet
+        + rc(x + 22, ry, w - 44, rh, '#d5bfab', 'rx="14"') // warm camel runner
         + rc(x + 22, ry, w - 44, 80, '#e2cfbd', 'rx="8"')
         + ln(x + 30, ry + 80, x + w - 30, ry + 80, 'stroke="#b59c86" stroke-dasharray="10 8"')
-        + rc(x + 10, y + d - 18, w - 20, 14, '#c8ab8d', 'rx="4"'); // 床尾框
+        + rc(x + 10, y + d - 18, w - 20, 14, '#c8ab8d', 'rx="4"'); // footboard
     }
     case 'sofa': {
       const col = c || '#ede8df';
       const aw = Math.min(180, Math.max(110, w * 0.11)), bd = Math.min(220, Math.max(140, d * 0.25));
       const n = w >= 1900 ? 3 : 2, cw = (w - 2 * aw - 28) / n;
-      let s = rc(x, y, w, d, shade(col, 0.94), 'rx="24"') // 沙發主體圓角輪廓
-        + rc(x + 10, y + 10, w - 20, bd, col, 'rx="18"') // 靠背
-        + rc(x + 10, y + 10, aw, d - 20, col, 'rx="18"') // 左扶手
-        + rc(x + w - aw - 10, y + 10, aw, d - 20, col, 'rx="18"'); // 右扶手
+      let s = rc(x, y, w, d, shade(col, 0.94), 'rx="24"') // sofa rounded outline
+        + rc(x + 10, y + 10, w - 20, bd, col, 'rx="18"') // backrest
+        + rc(x + 10, y + 10, aw, d - 20, col, 'rx="18"') // left arm
+        + rc(x + w - aw - 10, y + 10, aw, d - 20, col, 'rx="18"'); // right arm
       for (let i = 0; i < n; i++) {
         const cx_i = x + aw + 14 + i * cw;
         s += rc(cx_i, y + bd + 10, cw, d - bd - 22, shade(col, 1.04), 'rx="16"')
           + ln(cx_i + 12, y + d - 25, cx_i + cw - 12, y + d - 25, ST_FAINT);
       }
-      // 右扶手上的焦糖奶茶色抱枕（傾斜點綴）
+      // caramel pillow on the right arm (tilted accent)
       const pw = Math.min(220, w * 0.12), ph = Math.min(180, d * 0.22);
       const px = x + w - aw - pw - 15, py = y + bd + 20;
       s += `<g transform="rotate(-18 ${px + pw/2} ${py + ph/2})">
@@ -1061,19 +1025,19 @@ function defaultFurnSVG(t,w,d,c){
       return s;
     }
     case 'cornersofa': {
-      // L 型沙發 (270 × 200 風格)：圓角轉角、雙抱枕、雅緻米白座墊
+      // L sofa (270 × 200): rounded corner, two pillows, ivory seats
       const col = c || '#ede8df';
       const cw = Math.min(1050, w * 0.38), sd = Math.min(950, d * 0.48), b = 180;
       let s = pa(`M${x+30} ${y} H${x+w-50} Q${x+w} ${y} ${x+w} ${y+50} V${y+d-30} Q${x+w} ${y+d} ${x+w-30} ${y+d} H${x+w-cw+30} Q${x+w-cw} ${y+d} ${x+w-cw} ${y+d-30} V${y+sd+30} Q${x+w-cw} ${y+sd} ${x+w-cw-30} ${y+sd} H${x+30} Q${x} ${y+sd} ${x} ${y+sd-30} V${y+30} Q${x} ${y} ${x+30} ${y} Z`, shade(col, 0.94));
-      // 靠背
+      // backrest
       s += rc(x + 10, y + 10, w - 20, b, col, 'rx="16"')
         + rc(x + w - b - 10, y + 10, b, d - 20, col, 'rx="16"')
         + rc(x + 10, y + 10, b, sd - 20, col, 'rx="16"');
-      // 座墊分割
+      // seat split
       const n = 2, mw = (w - cw - b - 20) / n;
       for (let i = 0; i < n; i++) s += rc(x + b + 10 + i * mw, y + b + 10, mw, sd - b - 20, shade(col, 1.04), 'rx="14"');
       s += rc(x + w - cw + 10, y + b + 10, cw - b - 20, d - b - 20, shade(col, 1.04), 'rx="16"');
-      // 2 顆灰綠色抱枕（角落與左側）
+      // two sage pillows (corner and left)
       const p1x = x + b + 15, p1y = y + b + 25;
       s += `<g transform="rotate(22 ${p1x + 70} ${p1y + 60})"><rect x="${p1x}" y="${p1y}" width="140" height="120" rx="12" fill="#76937f" ${ST}/></g>`;
       const p2x = x + w - cw - 40, p2y = y + b + 25;
@@ -1081,19 +1045,19 @@ function defaultFurnSVG(t,w,d,c){
       return s;
     }
     case 'armchair': {
-      // 現代單人休閒沙發 (80 × 80 風格)：飽滿圓角軟包、寬厚扶手、深陷座墊與跳色抱枕
+      // Modern lounge chair (80 × 80): rounded upholstery, thick arms, deep seat and accent pillow
       const col = c || '#76937f';
       const aw = Math.min(150, Math.max(100, w * 0.17)), bd = Math.min(200, Math.max(120, d * 0.25));
       const cw = w - 2 * aw - 24;
       const pillowCol = (col === '#76937f' || col === '#5c8766') ? '#b87462' : '#76937f';
-      let s = rc(x, y, w, d, shade(col, 0.92), 'rx="20"') // 主體圓角輪廓
-        + rc(x + 10, y + 10, w - 20, bd, col, 'rx="16"') // 豐厚靠背
-        + rc(x + 10, y + 10, aw, d - 20, col, 'rx="14"') // 左扶手
-        + rc(x + w - aw - 10, y + 10, aw, d - 20, col, 'rx="14"'); // 右扶手
-      // 中央厚實坐墊
+      let s = rc(x, y, w, d, shade(col, 0.92), 'rx="20"') // rounded outline
+        + rc(x + 10, y + 10, w - 20, bd, col, 'rx="16"') // full backrest
+        + rc(x + 10, y + 10, aw, d - 20, col, 'rx="14"') // left arm
+        + rc(x + w - aw - 10, y + 10, aw, d - 20, col, 'rx="14"'); // right arm
+      // thick center cushion
       s += rc(x + aw + 12, y + bd + 10, cw, d - bd - 22, shade(col, 1.06), 'rx="14"')
         + ln(x + aw + 24, y + d - 25, x + w - aw - 24, y + d - 25, ST_FAINT);
-      // 傾斜點綴的精緻方型抱枕
+      // tilted square accent pillow
       const pw = Math.min(240, w * 0.32), ph = Math.min(170, d * 0.22);
       const px = x + w/2 - pw/2 + 10, py = y + bd + 15;
       s += `<g transform="rotate(-15 ${px + pw/2} ${py + ph/2})">
@@ -1103,7 +1067,7 @@ function defaultFurnSVG(t,w,d,c){
       return s;
     }
     case 'nightstand': {
-      // 床頭櫃 (45 × 45 風格)：淡木色圓角方桌、圓形暖色小夜燈、精緻書籍
+      // Nightstand (45 × 45): pale wood square, warm lamp, book
       return rc(x, y, w, d, '#d8bea2', 'rx="16"')
         + rc(x + 12, y + 12, w - 24, d - 24, '#dfcbb5', 'rx="12"')
         + `<circle cx="${x + w * 0.72}" cy="${y + d * 0.35}" r="${w * 0.22}" fill="#fff6dd" ${ST}/>`
@@ -1112,7 +1076,7 @@ function defaultFurnSVG(t,w,d,c){
         + bookSvg(x + w * 0.14, y + d * 0.48, w * 0.38, d * 0.36, '#475569', -12);
     }
     case 'wardrobe': {
-      // 衣櫃 (180 × 60 風格)：淡雅木紋、三門均分、俐落把手
+      // Wardrobe (180 × 60): pale grain, three equal doors, slim handles
       const n = w >= 1500 ? 3 : 2, pw = (w - 20) / n;
       let s = rc(x, y, w, d, '#c8ab8d', 'rx="8"');
       for (let i = 0; i < n; i++) {
@@ -1124,7 +1088,7 @@ function defaultFurnSVG(t,w,d,c){
       return s;
     }
     case 'desk': {
-      // 書桌 (140 × 60 風格)：溫潤木桌、筆記型電腦 (鍵盤/觸控板)、咖啡杯、盆栽
+      // Desk (140 × 60): wood top, laptop, mug, plant
       const lw = Math.min(340, w * 0.26), ld = Math.min(220, d * 0.4);
       return rc(x, y, w, d, '#d8bea2', 'rx="12"')
         + rc(x + 12, y + 12, w - 24, d - 24, '#dfcbb5', 'rx="8"')
@@ -1133,35 +1097,35 @@ function defaultFurnSVG(t,w,d,c){
         + plantSvg(x + 160, 0, Math.min(70, d * 0.14), '#c48a60', '#5c8766');
     }
     case 'officechair': {
-      // 辦公椅 (65 × 65 風格)：人體工學曲線靠背、五星滾輪底座、扶手與頭枕
+      // Office chair (65 × 65): ergonomic back, five-star base, arms and headrest
       let s = '';
       for (let k = 0; k < 5; k++) s += `<line x1="0" y1="0" x2="0" y2="${m * 0.48}" transform="rotate(${k * 72})" stroke="#475569" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
         <circle cx="0" cy="${m * 0.48}" r="12" transform="rotate(${k * 72})" fill="#1e293b"/>`;
-      return s + rc(x + w * 0.14, y + d * 0.22, w * 0.72, d * 0.56, '#8a95a5', 'rx="32"') // 座墊
-        + rc(x + w * 0.18, y + d * 0.06, w * 0.64, d * 0.18, '#6b7787', 'rx="16"') // 靠背
-        + rc(x + w * 0.3, y - d * 0.04, w * 0.4, d * 0.1, '#535c69', 'rx="10"') // 頭枕
-        + rc(x + w * 0.04, y + d * 0.3, w * 0.1, d * 0.36, '#475569', 'rx="14"') // 左扶手
-        + rc(x + w * 0.86, y + d * 0.3, w * 0.1, d * 0.36, '#475569', 'rx="14"'); // 右扶手
+      return s + rc(x + w * 0.14, y + d * 0.22, w * 0.72, d * 0.56, '#8a95a5', 'rx="32"') // seat
+        + rc(x + w * 0.18, y + d * 0.06, w * 0.64, d * 0.18, '#6b7787', 'rx="16"') // backrest
+        + rc(x + w * 0.3, y - d * 0.04, w * 0.4, d * 0.1, '#535c69', 'rx="10"') // headrest
+        + rc(x + w * 0.04, y + d * 0.3, w * 0.1, d * 0.36, '#475569', 'rx="14"') // left arm
+        + rc(x + w * 0.86, y + d * 0.3, w * 0.1, d * 0.36, '#475569', 'rx="14"'); // right arm
     }
     case 'chair': {
-      // 餐椅 (50 × 50 風格)：圓弧椅背與乾燥玫瑰暖紅/灰綠軟墊
+      // Dining chair (50 × 50): curved back and dusty rose / sage cushion
       return rc(x + 20, y, w - 40, d * 0.22, '#5c534b', 'rx="12"')
         + rc(x + 25, y + d * 0.18, w - 50, d * 0.76, c || '#b87462', 'rx="22"')
         + ln(x + 40, y + d - 20, x + w - 40, y + d - 20, ST_FAINT);
     }
     case 'table': {
-      // 四人餐桌 (140 × 80 風格)：淡木圓角長餐桌、中央盆栽、周圍四張包覆餐椅
+      // 4-seat table (140 × 80): pale wood, center plant, four upholstered chairs
       const col = c || '#d8bea2';
       let s = rc(x + w * 0.05, y, w * 0.9, d, col, 'rx="24"')
         + rc(x + w * 0.05 + 12, y + 12, w * 0.9 - 24, d - 24, '#dfcbb5', 'rx="18"')
         + plantSvg(0, 0, Math.min(w, d) * 0.16, '#c48a60', '#5c8766');
-      // 上下側餐椅 (乾燥玫瑰色軟座＋椅背)
+      // top and bottom chairs (dusty rose seat and back)
       const cw = Math.min(280, w * 0.22), cd = Math.min(160, d * 0.22);
       s += rc(-w * 0.28, y - cd * 0.55, cw, cd, '#b87462', 'rx="18"')
         + rc(w * 0.06, y - cd * 0.55, cw, cd, '#b87462', 'rx="18"')
         + rc(-w * 0.28, y + d - cd * 0.45, cw, cd, '#b87462', 'rx="18"')
         + rc(w * 0.06, y + d - cd * 0.45, cw, cd, '#b87462', 'rx="18"');
-      // 若是 6 人餐桌左右兩側再增加椅子
+      // add left and right chairs for a 6-seat table
       if (w >= 1700) {
         s += rc(x - cd * 0.4, -cw * 0.5, cd, cw, '#b87462', 'rx="18"')
           + rc(x + w - cd * 0.6, -cw * 0.5, cd, cw, '#b87462', 'rx="18"');
@@ -1169,7 +1133,7 @@ function defaultFurnSVG(t,w,d,c){
       return s;
     }
     case 'roundtable': {
-      // 圓桌：淡木圓頂、中央盆栽、四方弧形餐椅
+      // Round table: pale wood top, center plant, four curved chairs
       let s = ec(0, 0, w/2, d/2, '#d8bea2') + ec(0, 0, w/2 - 14, d/2 - 14, '#dfcbb5')
         + plantSvg(0, 0, w * 0.16, '#c48a60', '#5c8766');
       const r = w/2, cr = w * 0.16;
@@ -1181,13 +1145,13 @@ function defaultFurnSVG(t,w,d,c){
     }
     case 'coffeetable': {
       if (Math.abs(w - d) < 120) {
-        // 圓形茶几 (Ø 80 風格)：大理石紋圓台面、書籍、多肉小盆栽
+        // Round coffee table (Ø 80): marble top, books, small succulent
         return ec(0, 0, w/2, d/2, '#f8f8f7')
           + pa(`M${-w*0.2} ${-d*0.3} Q${0} ${-d*0.1} ${w*0.3} ${-d*0.25}`, 'none', 'stroke="#e5e5e5" stroke-width="1.5"')
           + bookSvg(-w * 0.28, -d * 0.12, w * 0.28, d * 0.36, '#475569', -12)
           + plantSvg(w * 0.2, -d * 0.14, w * 0.15, '#c48a60', '#5c8766');
       }
-      // 異形／花生豆型茶几 (120 × 60 風格)：柔和天然木質曲面、精巧書籍
+      // Kidney coffee table (120 × 60): curved wood and a small book
       return `<path d="M${x+w*0.2} ${y+12} C${x+w*0.5} ${y+d*0.22} ${x+w*0.8} ${y+12} ${x+w-20} ${y+d*0.35} C${x+w} ${y+d*0.75} ${x+w*0.75} ${y+d-12} ${x+w*0.48} ${y+d-28} C${x+w*0.25} ${y+d-15} ${x+15} ${y+d*0.8} ${x+15} ${y+d*0.4} C${x+15} ${y+d*0.15} ${x+w*0.08} ${y+12} ${x+w*0.2} ${y+12}Z" fill="#d8bea2" ${ST}/>`
         + bookSvg(-w * 0.08, -d * 0.12, w * 0.24, d * 0.38, '#475569', -15);
     }
@@ -1196,15 +1160,15 @@ function defaultFurnSVG(t,w,d,c){
         + plantSvg(0, 0, w * 0.22, '#c48a60', '#5c8766');
     }
     case 'tvstand': {
-      // 電視櫃 (200 × 40 風格)：淡木櫃體、極窄邊框電視、端側綠植盆栽
+      // TV stand (200 × 40): pale wood, slim TV, end plant
       return rc(x, y, w, d, '#d8bea2', 'rx="10"')
         + rc(x + 10, y + 10, w - 20, d - 20, '#dfcbb5', 'rx="6"')
-        + rc(-180, y + d * 0.44, 360, d * 0.14, '#2d3748', 'rx="4"') // 電視底座
-        + rc(-w * 0.28, y + d * 0.4, w * 0.56, d * 0.1, '#1a202c', 'rx="3"') // 電視本體
+        + rc(-180, y + d * 0.44, 360, d * 0.14, '#2d3748', 'rx="4"') // TV base
+        + rc(-w * 0.28, y + d * 0.4, w * 0.56, d * 0.1, '#1a202c', 'rx="3"') // TV body
         + plantSvg(x + w - 180, 0, d * 0.22, '#c48a60', '#5c8766');
     }
     case 'bookshelf': {
-      // 書架／書櫃 (180 × 30 風格)：整齊多彩書脊、中央點綴綠植
+      // Bookshelf (180 × 30): colorful spines and a plant
       let s = rc(x, y, w, d, '#d8bea2', 'rx="6"');
       const bookCols = ['#f8fafc','#475569','#b87462','#76937f','#d8bea2','#334155','#e2e8f0','#c48a60'];
       let bx = x + 30;
@@ -1223,7 +1187,7 @@ function defaultFurnSVG(t,w,d,c){
       return s;
     }
     case 'cabinet': case 'shoecab': {
-      // 收納櫃／玄關櫃 (120 × 40 風格)：木質收納格、格柵門紋、桌面綠植托盤
+      // Storage / entry cabinet (120 × 40): wood cubbies, slatted doors, plant tray
       let s = rc(x, y, w, d, '#d8bea2', 'rx="8"')
         + rc(x + 10, y + 10, w * 0.38, d - 20, '#dfcbb5', 'rx="4"')
         + rc(x + w * 0.38 + 15, y + 10, w * 0.62 - 25, d - 20, '#ebe1d3', 'rx="4"');
@@ -1239,20 +1203,20 @@ function defaultFurnSVG(t,w,d,c){
         + ec(0, d/2 + 180, 160, 140, '#dfcbb5');
     }
     case 'counter': {
-      // 廚房檯面 (240 × 60 風格)：白色石英石台面、嵌入式不銹鋼水槽、雙口黑晶感應爐
+      // Kitchen counter (240 × 60): white quartz, stainless sink, two-burner cooktop
       return rc(x, y, w, d, '#f8f8f7', 'rx="8"')
-        + rc(x + 120, y + 70, 560, d - 140, '#cbd5e1', 'rx="16"') // 水槽外框
-        + rc(x + 140, y + 90, 520, d - 180, '#94a3b8', 'rx="12"') // 水槽槽體
-        + `<circle cx="${x + 400}" cy="0" r="32" fill="#e2e8f0" ${ST_FINE}/>` // 排水孔
-        + `<circle cx="${x + 400}" cy="${y + 45}" r="24" fill="#cbd5e1" ${ST}/>` // 水龍頭
-        + rc(x + w - 850, y + 65, 720, d - 130, '#1f2937', 'rx="12"') // 黑晶瓦斯/感應爐
+        + rc(x + 120, y + 70, 560, d - 140, '#cbd5e1', 'rx="16"') // sink rim
+        + rc(x + 140, y + 90, 520, d - 180, '#94a3b8', 'rx="12"') // sink basin
+        + `<circle cx="${x + 400}" cy="0" r="32" fill="#e2e8f0" ${ST_FINE}/>` // drain
+        + `<circle cx="${x + 400}" cy="${y + 45}" r="24" fill="#cbd5e1" ${ST}/>` // faucet
+        + rc(x + w - 850, y + 65, 720, d - 130, '#1f2937', 'rx="12"') // black glass cooktop
         + `<circle cx="${x + w - 670}" cy="0" r="140" fill="none" stroke="#4b5563" stroke-width="2" vector-effect="non-scaling-stroke"/>`
         + `<circle cx="${x + w - 670}" cy="0" r="65" fill="#374151" ${ST_FINE}/>`
         + `<circle cx="${x + w - 310}" cy="0" r="140" fill="none" stroke="#4b5563" stroke-width="2" vector-effect="non-scaling-stroke"/>`
         + `<circle cx="${x + w - 310}" cy="0" r="65" fill="#374151" ${ST_FINE}/>`;
     }
     case 'island': {
-      // 中島 (180 × 90 風格)：大理石瀑布島台、嵌入式洗滌槽、3 張草綠色高腳吧椅
+      // Island (180 × 90): marble waterfall, sink, three sage bar stools
       return rc(x, y, w, d, '#f8f8f7', 'rx="12"')
         + rc(-300, y + 100, 600, 400, '#cbd5e1', 'rx="16"')
         + `<circle cx="0" cy="${y + 300}" r="30" fill="#e2e8f0" ${ST_FINE}/>`
@@ -1278,13 +1242,13 @@ function defaultFurnSVG(t,w,d,c){
         + `<circle cx="0" cy="${y + 35}" r="22" fill="#cbd5e1" ${ST}/>`;
     }
     case 'fridge': {
-      // 冰箱 (70 × 70 風格)：拉絲鉑銀質感、下層冷凍抽屜縫線、極簡把手
+      // Fridge (70 × 70): brushed platinum, freezer seam, slim handle
       return rc(x, y, w, d, '#d5d9dd', 'rx="14"')
         + ln(x + 10, y + d * 0.68, x + w - 10, y + d * 0.68, 'stroke="#8a9299" stroke-width="2.5"')
         + rc(x + w * 0.2, y + d * 0.64, w * 0.6, 20, '#64748b', 'rx="4"');
     }
     case 'washer': case 'dryer': {
-      // 洗衣機 (60 × 60 風格)：純白機身、大圓黑鏡門蓋＋金屬圈、上方旋鈕控制板
+      // Washer (60 × 60): white body, black glass lid, top controls
       return rc(x, y, w, d, '#ffffff', 'rx="14"')
         + ln(x + 10, y + 100, x + w - 10, y + 100, ST_FINE)
         + `<circle cx="${x + w - 130}" cy="${y + 50}" r="24" fill="#e2e8f0" ${ST_FINE}/>`
@@ -1294,7 +1258,7 @@ function defaultFurnSVG(t,w,d,c){
         + ec(30, y + 310, 120, 80, 'rgba(255,255,255,0.18)', `transform="rotate(-25 30 ${y+310})"`);
     }
     case 'toilet': case 'bidettoilet': {
-      // 馬桶 (40 × 70 風格)：方正蓄水箱、流線橢圓座圈與內圈蓄水區
+      // Toilet (40 × 70): square tank, oval seat and bowl
       return rc(x + 20, y, w - 40, 200, '#ffffff', 'rx="16"')
         + rc(-35, y + 80, 70, 36, '#e2e8f0', 'rx="8"')
         + ec(0, y + 440, w * 0.46, d * 0.34, '#ffffff')
@@ -1302,7 +1266,7 @@ function defaultFurnSVG(t,w,d,c){
         + ec(0, y + 460, w * 0.24, d * 0.16, '#e2e8f0');
     }
     case 'vanity': {
-      // 洗手盆／浴室櫃 (60 × 45 風格)：石英白台面、下嵌長方形面盆、鍍鉻龍頭
+      // Vanity (60 × 45): white quartz, undermount basin, chrome faucet
       return rc(x, y, w, d, '#ffffff', 'rx="10"')
         + rc(x + 60, y + 70, w - 120, d - 140, '#f1f5f9', 'rx="12"')
         + rc(x + 85, y + 95, w - 170, d - 190, '#e2e8f0', 'rx="8"')
@@ -1310,7 +1274,7 @@ function defaultFurnSVG(t,w,d,c){
         + rc(-15, y + 30, 30, 50, '#cbd5e1', 'rx="6"');
     }
     case 'shower': {
-      // 淋浴間 (90 × 90 風格)：極簡通透玻璃隔屏、底盆、頂噴花灑與地漏
+      // Shower (90 × 90): clear glass, tray, rain head and drain
       return rc(x, y, w, d, '#f1f5f9', 'rx="8"')
         + rc(x, y, 20, d, 'rgba(186,230,253,0.5)', 'stroke="#64748b"')
         + rc(x, y + d - 20, w * 0.7, 20, 'rgba(186,230,253,0.5)', 'stroke="#64748b"')
@@ -1319,14 +1283,14 @@ function defaultFurnSVG(t,w,d,c){
         + rc(x + w - 210, y + 150, 60, 60, '#cbd5e1', 'rx="4"');
     }
     case 'bathtub': {
-      // 浴缸 (170 × 75 風格)：獨立蛋型圓角浴缸、清澈漸變水藍水面、鍍鉻龍頭
+      // Bathtub (170 × 75): freestanding oval tub, blue water, chrome faucet
       return rc(x, y, w, d, '#ffffff', 'rx="120"')
         + rc(x + 40, y + 35, w - 80, d - 70, '#bae6fd', 'rx="100"')
         + rc(x + 80, y + 65, w - 160, d - 130, '#93c5fd', 'rx="80"')
         + `<circle cx="${x + 120}" cy="0" r="24" fill="#cbd5e1" ${ST_FINE}/>`;
     }
     case 'plant': {
-      // 盆栽 (Ø 50 / Ø 35 風格)：層次分明、向外綻放的多葉翠綠植栽
+      // Plant (Ø 50 / Ø 35): layered outward green leaves
       return plantSvg(0, 0, m / 2, '#c48a60', '#5f8a69');
     }
     case 'rug': {
@@ -1388,7 +1352,7 @@ function furnSVG(t, w, d, c) {
   return defaultFurnSVG(t, w, d, c);
 }
 
-/* ======================= 渲染 ======================= */
+/* ======================= Rendering ======================= */
 const NOLABEL = ['plant','floorlamp','sidetable','barstool','beanbag','nightstand','coffeetable','tvstand','chair','stove','ksink'];
 function renderRooms(){
   let s = '';
@@ -1450,15 +1414,15 @@ function renderOpenings(){
     if (v){ const L = y1-y0, m = (x0+x1)/2; s += `<rect x="${m-45}" y="${y0}" width="40" height="${L*.55}" fill="#fff" ${DS}/><rect x="${m+5}" y="${y1-L*.55}" width="40" height="${L*.55}" fill="#fff" ${DS}/>`; }
     else { const L = x1-x0, m = (y0+y1)/2; s += `<rect x="${x0}" y="${m-45}" width="${L*.55}" height="40" fill="#fff" ${DS}/><rect x="${x1-L*.55}" y="${m+5}" width="${L*.55}" height="40" fill="#fff" ${DS}/>`; }
   });
-  // 入口標示必須跟著實際入口門移動；不再固定在舊格局的左下位置。
+  // The entry marker must follow the actual entry door instead of a fixed lower-left position.
   const entryDoor = DOORS.find(d => d.entry);
   if (entryDoor) {
     const [x0,y0,x1,y1] = entryDoor.rect;
     const cx = (x0 + x1) / 2, baseY = Math.max(y0,y1);
     s += `<path d="M${cx} ${baseY+720}V${baseY+170}M${cx-150} ${baseY+330}L${cx} ${baseY+170}L${cx+150} ${baseY+330}" fill="none" stroke="#b5653a" stroke-width="2" vector-effect="non-scaling-stroke"/>
-          <text x="${cx}" y="${baseY+930}" font-size="200" text-anchor="middle" fill="#b5653a">${tr('入口','Entry')}</text>`;
+          <text x="${cx}" y="${baseY+930}" font-size="200" text-anchor="middle" fill="#b5653a">${'Entry'}</text>`;
   }
-  // 在圖形最上方增加透明門窗點選區，不受下層牆面或細線影響。
+  // Add transparent door/window hit areas on top so walls and thin lines do not block picking.
   WINS.forEach((r,i)=>{ const [x0,y0,x1,y1]=r, pad=65;
     s+=`<rect data-window="${i}" x="${x0-pad}" y="${y0-pad}" width="${x1-x0+pad*2}" height="${y1-y0+pad*2}" fill="transparent" pointer-events="all" style="cursor:pointer"/>`;
   });
@@ -1474,7 +1438,7 @@ function renderLabels(){
   g.innerHTML = ROOMS.filter(r => r.at).map(r => {
     const [x,y] = r.at, halo = 'stroke="#fbf9f4" stroke-width="45" paint-order="stroke" stroke-linejoin="round"';
     return `<text x="${x}" y="${y}" font-size="250" font-weight="600" text-anchor="middle" fill="#2b2824" ${halo}>${esc(nm(state.rooms[r.id].name))}</text>
-      <text x="${x}" y="${y+260}" font-size="175" text-anchor="middle" fill="#7d7366" ${halo}>${fmt(area(r.poly))} m²／${fmt(ping(area(r.poly)))} 坪</text>`;
+      <text x="${x}" y="${y+260}" font-size="175" text-anchor="middle" fill="#7d7366" ${halo}>${fmt(area(r.poly))} m² / ${fmt(ping(area(r.poly)))} ping</text>`;
   }).join('');
 }
 
@@ -1487,8 +1451,8 @@ function renderDims(){
     pts.forEach(p => s += horiz
       ? `<line x1="${p}" y1="${at-170}" x2="${p}" y2="${at+170}" ${LS}/><line x1="${p-80}" y1="${at+80}" x2="${p+80}" y2="${at-80}" ${TK}/>`
       : `<line x1="${at-170}" y1="${p}" x2="${at+170}" y2="${p}" ${LS}/><line x1="${at-80}" y1="${p+80}" x2="${at+80}" y2="${p-80}" ${TK}/>`);
-    // 依文字實際佔用的尺寸逐段避讓；空間不足時保留界線與箭頭、略過文字，
-    // 防止 20／90／240 等密集尺寸彼此覆蓋。
+    // Avoid dimension labels using their actual size; if space is tight, keep ticks and arrows and skip text,
+    // so dense labels such as 20/90/240 do not overlap.
     let lastEnd = -Infinity;
     segs.forEach((v,i) => {
       const mid = (pts[i]+pts[i+1])/2, labelSize = Math.max(230, String(Math.round(v)).length * 115 + 80);
@@ -1499,13 +1463,13 @@ function renderDims(){
     return s;
   };
   const g = $('#gDims');
-  // 頂端尺寸鏈不能沿用原始格局的固定數字；由目前所有直向牆的牆皮生成，
-  // 每段牆厚（例如 240）便會永遠落在實際牆體上。
+  // The top dimension chain cannot reuse original fixed numbers; it is generated from current vertical wall faces,
+  // so each wall thickness (for example 240) stays on the actual wall.
   const [frameLeft,frameTop,frameRight,frameBottom] = houseBounds(ROOMS);
-  // 外框高度依目前房間資料決定。一房縮短外框後，底部尺寸鏈與兩側總尺寸
-  // 也會同步縮短，不會再殘留三房的 10,560mm 尺度。
-  // 家具庫加入的牆也視為尺寸來源；以其寬、深與旋轉角度換成牆皮座標。
-  // 已標示拆除的原牆則不再參與尺寸計算。
+  // Frame height follows current room data. After the 1-bedroom frame shortens, the bottom chain and side totals
+  // shorten too, so the 3-bedroom 10,560 mm scale is not left behind.
+  // Catalog walls also feed dimensions; convert width, depth and rotation into wall-face coordinates.
+  // Walls marked for demolition no longer participate in dimensioning.
   const dimensionWalls = [
     ...WALLS.filter((_, i) => !state.demolished.includes('w' + i)),
     ...state.furniture.filter(f => f.type.startsWith('wall')).map(f => {
@@ -1516,9 +1480,9 @@ function renderDims(){
         : [f.cx - len / 2, f.cy - thick / 2, f.cx + len / 2, f.cy + thick / 2, 'n'];
     })
   ];
-  // 只標註真正接觸該側外緣的牆皮。先前把所有室內牆投影到四周，
-  // 導致在沒有牆體的留白處出現 240、780 等假尺寸。
-  // 允許 300 mm 誤差，以涵蓋一般 120–240 mm 厚的外牆。
+  // Label only wall faces that actually meet that outer edge. Previously every interior wall was projected outward,
+  // which created false 240 and 780 labels in empty gaps.
+  // Allow 300 mm tolerance to cover typical 120–240 mm exterior walls.
   const EDGE_TOL = 300;
   const uniqueSorted = values => values.sort((a,b) => a-b)
     .filter((v,i,arr) => i === 0 || Math.abs(v-arr[i-1]) > 1);
@@ -1583,16 +1547,16 @@ function renderSel(){
   if (ui.sel?.kind === 'furn'){
     const f = getF(ui.sel.id);
     if (f){
-      // 觸屏上手柄更大、離家具更遠，並各帶一圈透明的大熱區
+      // On touch, handles are larger, farther from furniture, and each has a transparent hit ring
       const p = 5*k, A = 'stroke="#b5653a" vector-effect="non-scaling-stroke"', hs = COARSE ? 1.7 : 1, ro = (COARSE ? 40 : 26)*k, hit = (COARSE ? 24 : 11)*k;
       const sx = f.w/2+p, sy = f.d/2+p;
       s += `<g transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">
         <rect x="${-f.w/2-p}" y="${-f.d/2-p}" width="${f.w+2*p}" height="${f.d+2*p}" fill="none" ${A} stroke-width="1.5" stroke-dasharray="5 3" pointer-events="none"/>
         <line x1="0" y1="${-f.d/2-p}" x2="0" y2="${-f.d/2-ro}" ${A} stroke-width="1" pointer-events="none"/>
         <circle data-handle="rot" cx="0" cy="${-f.d/2-ro}" r="${hit}" fill="transparent"/>
-        <circle data-handle="rot" cx="0" cy="${-f.d/2-ro}" r="${6*hs*k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('拖曳旋轉（Shift 自由角度）','Drag to rotate (Shift for free angle)')}</title></circle>
+        <circle data-handle="rot" cx="0" cy="${-f.d/2-ro}" r="${6*hs*k}" fill="#fff" ${A} stroke-width="1.5"><title>${'Drag to rotate (Shift for free angle)'}</title></circle>
         <circle data-handle="size" cx="${sx}" cy="${sy}" r="${hit}" fill="transparent"/>
-        <rect data-handle="size" x="${sx-5*hs*k}" y="${sy-5*hs*k}" width="${10*hs*k}" height="${10*hs*k}" fill="#b5653a"><title>${tr('拖曳調整尺寸','Drag to resize')}</title></rect></g>`;
+        <rect data-handle="size" x="${sx-5*hs*k}" y="${sy-5*hs*k}" width="${10*hs*k}" height="${10*hs*k}" fill="#b5653a"><title>${'Drag to resize'}</title></rect></g>`;
       const {hh} = aabb(f);
       s += `<text x="${f.cx}" y="${f.cy+hh+24*k}" font-size="${12*k}" text-anchor="middle" fill="#b5653a" font-weight="600" pointer-events="none"
         stroke="#fff" stroke-width="${3*k}" paint-order="stroke">${f.w} × ${f.d}</text>`;
@@ -1612,7 +1576,7 @@ function renderSel(){
     if (w) {
       const horizontal=w[2]-w[0]>=w[3]-w[1];
       const ends=horizontal ? [[w[0],(w[1]+w[3])/2],[w[2],(w[1]+w[3])/2]] : [[(w[0]+w[2])/2,w[1]],[(w[0]+w[2])/2,w[3]]];
-      ends.forEach(([x,y],i)=>s+=`<circle data-wall-end="${i}" cx="${x}" cy="${y}" r="${14*k}" fill="transparent" style="cursor:${horizontal?'ew':'ns'}-resize"/><circle data-wall-end="${i}" cx="${x}" cy="${y}" r="${6*k}" fill="#fff" stroke="#b5653a" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:${horizontal?'ew':'ns'}-resize"><title>拖曳調整牆長（Shift：不吸附）</title></circle>`);
+      ends.forEach(([x,y],i)=>s+=`<circle data-wall-end="${i}" cx="${x}" cy="${y}" r="${14*k}" fill="transparent" style="cursor:${horizontal?'ew':'ns'}-resize"/><circle data-wall-end="${i}" cx="${x}" cy="${y}" r="${6*k}" fill="#fff" stroke="#b5653a" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:${horizontal?'ew':'ns'}-resize"><title>Drag to resize wall (Shift: no snap)</title></circle>`);
       s+=`<text x="${(w[0]+w[2])/2}" y="${w[1]-16*k}" font-size="${12*k}" fill="#b5653a" text-anchor="middle">${Math.round(Math.max(w[2]-w[0],w[3]-w[1]))} mm</text>`;
     }
   }
@@ -1700,7 +1664,7 @@ function updateHeader(){
   $('#undo').style.opacity = undoStack.length ? 1 : .4; $('#redo').style.opacity = redoStack.length ? 1 : .4;
 }
 
-/* ======================= 選取浮動工具 ======================= */
+/* ======================= Selection floating tools ======================= */
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function renderPanel(){
@@ -1711,7 +1675,7 @@ function renderPanel(){
   if (dup) dup.disabled = ui.sel?.kind !== 'furn';
 }
 
-// 底部浮動工具條：觸屏沒有鍵盤，旋轉 / 複製 / 刪除都放在這裡
+// Bottom floating toolbar: touch devices have no keyboard, so rotate / duplicate / delete live here
 function renderFab(){
   const fab = $('#fab'), f = ui.sel?.kind === 'furn' && getF(ui.sel.id), r = ui.sel?.kind === 'room' && ROOMS.find(r => r.id === ui.sel.id);
   if (!f && !r){ fab.classList.remove('show'); return; }
@@ -1729,16 +1693,16 @@ function renderFab(){
 
 function clearLayout(){
   const n = state.furniture.length;
-  if (!n) return toast(tr('當前沒有配置任何家具', 'There is no furniture to clear'));
-  if (!confirm(tr(`確定清空全部 ${n} 件家具 / 家電嗎？\n牆體、地面材料和量測線會保留，可點「復原」還原。`, `Remove all ${n} furniture / appliance items?\nWalls, flooring and measurements are kept. You can Undo this.`))) return;
+  if (!n) return toast('There is no furniture to clear');
+  if (!confirm(`Remove all ${n} furniture / appliance items?\nWalls, flooring and measurements are kept. You can Undo this.`)) return;
   ui.sel = null; mutate(() => state.furniture = []);
-  toast(tr('已清空配置，可點「復原」還原', 'Layout cleared — Undo to restore'));
+  toast('Layout cleared — Undo to restore');
 }
 
-/* ======================= 操作 ======================= */
-// 房間拓樸：牆完整穿越一個矩形房間時分割；牆位移時更新兩側房間邊界；
-// 拆除完整隔間時，條件相符的兩個矩形房間會合併。複雜的 L 型房間保留原輪廓，
-// 避免在不確定的情況下破壞使用者原有配置。
+/* ======================= Operations ======================= */
+// Room topology: a wall that fully crosses a rectangular room splits it; moving a wall updates both room edges;
+// removing a full partition merges matching rectangular rooms. Complex L-shaped rooms keep their outline,
+// to avoid breaking the user's layout when the result is uncertain.
 const ROOM_TOL = 2;
 const rectRoom = r => r?.poly?.length === 4 && (() => { const [x0,y0,x1,y1] = bbox(r.poly); return Math.abs(area(r.poly) - (x1-x0)*(y1-y0)/1e6) < .001; })();
 const near = (a,b) => Math.abs(a-b) <= ROOM_TOL;
@@ -1830,8 +1794,8 @@ function deleteSel(){
     }
     if(selected.kind==='room'){
       const idx = ROOMS.findIndex(r=>r.id===selected.id);
-      if (idx >= 0){ ROOMS[idx].name = '走道'; ROOMS[idx].zone = false; }
-      state.rooms[selected.id] = { name: '走道', mat: state.rooms[selected.id]?.mat || room.mat };
+      if (idx >= 0){ ROOMS[idx].name = 'Hallway'; ROOMS[idx].zone = false; }
+      state.rooms[selected.id] = { name: 'Hallway', mat: state.rooms[selected.id]?.mat || room.mat };
       state.furniture=state.furniture.filter(f=>f.zoneId!==selected.id && !pointInRoom(f.cx, f.cy, room.poly));
     }
     state.archVersion=(state.archVersion||0)+1;
@@ -1849,7 +1813,7 @@ function duplicateSel(){
     endPlanWork();
   }
 }
-// 新放下的家具若壓在牆 / 窗上，沿穿透較淺的方向推出來，剛好貼牆
+// If newly placed furniture overlaps a wall or window, push it out along the shallower axis until it sits flush
 function pushOut(f){
   for (let n = 0; n < 4; n++){
     let moved = false;
@@ -1880,7 +1844,7 @@ function addItem(it, x, y){
       state.archVersion=(state.archVersion||0)+1;ui.sel={kind:'room',id};
     });
     playAddSound();
-    toast(tr('已新增可編輯空間；地坪面積不會重複計算。','Editable space added without double-counting floor area.'));return;
+    toast('Editable space added without double-counting floor area.');return;
   }
   if (type.startsWith('wall')){
     const kind = type === 'walllow' ? 'low' : type==='wallexterior'?'e':type==='wallbearing'||type==='wallpillar'?'b':'n';
@@ -1888,7 +1852,7 @@ function addItem(it, x, y){
     mutate(() => { WALLS.push(wall); splitRoomsByWall(wall); state.archVersion = (state.archVersion || 0) + 1; });
     ui.sel = {kind:'wall', index:WALLS.length-1}; renderSel(); renderPanel();
     playAddSound();
-    toast(tr(`已新增結構牆「${name}」`, `Added structural wall "${nm(name)}"`));
+    toast(`Added structural wall "${nm(name)}"`);
     return;
   }
   if(isOpening(f)){
@@ -1898,7 +1862,7 @@ function addItem(it, x, y){
   ui.sel = {kind:'furn', id:f.id};
   mutate(() => type==='rug' ? state.furniture.unshift(f) : state.furniture.push(f));
   playAddSound();
-  toast(tr(`已添加「${name}」${w}×${d}`, `Added "${nm(name)}" ${w}×${d}`));
+  toast(`Added "${nm(name)}" ${w}×${d}`);
 }
 async function placeCatalogItem(item, clientX, clientY){
   if (!item) return;
@@ -1921,18 +1885,18 @@ async function placeCatalogItem(item, clientX, clientY){
 }
 function toggleWall(id){
   const w = WALLS[+id.slice(1)];
-  if (w[4]==='b') return toast(tr('承重牆（黑色）不可拆除', 'Load-bearing walls (black) cannot be removed'));
-  if (w[4]==='e') return toast(tr('外牆屬於建築外圍護結構，不建議拆除', 'Exterior walls are part of the building envelope and should not be removed'));
+  if (w[4]==='b') return toast('Load-bearing walls (black) cannot be removed');
+  if (w[4]==='e') return toast('Exterior walls are part of the building envelope and should not be removed');
   const on = state.demolished.includes(id);
   mutate(() => {
     state.demolished = on ? state.demolished.filter(x => x!==id) : [...state.demolished, id];
     if (on) splitRoomsByWall(w); else mergeRoomsAcrossWall(w);
   });
-  toast(on ? tr('已還原牆體', 'Wall restored') : tr(`已標記拆除 ${Math.max(w[2]-w[0], w[3]-w[1])} mm 牆體`, `Marked ${Math.max(w[2]-w[0], w[3]-w[1])} mm of wall for removal`));
+  toast(on ? 'Wall restored' : `Marked ${Math.max(w[2]-w[0], w[3]-w[1])} mm of wall for removal`);
 }
 
-// Architecture Engine 2.0 / 第二階段：矩形牆體安全編輯。
-// 斜牆將在新版 2D / 3D renderer 完成後啟用；此處保持既有矩形格式相容。
+// Architecture Engine 2.0 / phase 2: safe rectangular wall editing.
+// Angled walls will be enabled after the new 2D / 3D renderer; keep legacy rectangle compatibility here.
 function wallHasOpening(w){
   const openings=[...WINS,...DOORS.map(d=>d.rect),...SLIDES.map(d=>d.rect),...state.furniture.filter(f=>/^(door|window)/.test(f.type)).map(f=>{const box=aabb(f);return [f.cx-box.hw,f.cy-box.hh,f.cx+box.hw,f.cy+box.hh];})];
   return openings.some(r => r[0]<w[2] && r[2]>w[0] && r[1]<w[3] && r[3]>w[1]);
@@ -1982,12 +1946,12 @@ function snapDrawWallPoint(p){
   return snapToJunction(q,WALLS,ANGLED_WALLS,tolerance);
 }
 function splitSelectedWall(){
-  if(ui.sel?.kind!=='wall')return toast(tr('請先選取要分割的牆體', 'Please select a wall to split first'));
+  if(ui.sel?.kind!=='wall')return toast('Please select a wall to split first');
   const index=ui.sel.index,w=WALLS[index]; if(!w)return;
-  if(wallHasOpening(w))return toast(tr('這面牆含門窗開口，請先調整門窗位置再分割', 'This wall contains openings; move openings before splitting'));
+  if(wallHasOpening(w))return toast('This wall contains openings; move openings before splitting');
   const horizontal=(w[2]-w[0])>=(w[3]-w[1]);
   const axis=horizontal?0:1, mid=Math.round((w[axis]+w[axis+2])/20)*10;
-  if(mid-w[axis]<100 || w[axis+2]-mid<100)return toast(tr('牆體太短，無法分割', 'Wall too short to split'));
+  if(mid-w[axis]<100 || w[axis+2]-mid<100)return toast('Wall too short to split');
   mutate(()=>{
     const first=[...w], second=[...w]; first[axis+2]=mid;second[axis]=mid;
     WALLS.splice(index,1,first,second);
@@ -2009,15 +1973,15 @@ function setTool(t){
 }
 function syncModeHint(){
   const hints = {select:'',
-    wallDraw:tr('點兩點畫任意角度牆；Shift 限制水平／垂直，靠近端點自動接合，Esc 取消。', 'Click two points to draw a wall; Shift locks ortho, auto-snaps to ends, Esc cancels.'),
-    wallMove:tr('按住牆體拖曳以平移；包含門窗開口的牆體暫時禁止平移。', 'Drag wall to move; walls with openings cannot be moved.'),
-    measure:COARSE ? tr('按住拖出量測線，或依次點兩點 · 靠近牆面自動吸附 · 點「選取」退出', 'Hold and drag a line, or tap two points · snaps to walls · tap "Select" to exit')
-      : tr('點擊兩點（或按住拖曳）量測距離 · 靠近牆面自動吸附 · Shift 鎖定水平/垂直 · Esc 取消', 'Click two points (or drag) to measure · snaps to walls · Shift locks horizontal/vertical · Esc cancels'),
-    demolish:tr('點擊灰色非承重牆標記拆除，再次點擊還原 · 黑色承重牆不可拆', 'Click a grey non-bearing wall to remove it, click again to restore · black bearing walls cannot be removed')};
+    wallDraw:'Click two points to draw a wall; Shift locks ortho, auto-snaps to ends, Esc cancels.',
+    wallMove:'Drag wall to move; walls with openings cannot be moved.',
+    measure:COARSE ? 'Hold and drag a line, or tap two points · snaps to walls · tap "Select" to exit'
+      : 'Click two points (or drag) to measure · snaps to walls · Shift locks horizontal/vertical · Esc cancels',
+    demolish:'Click a grey non-bearing wall to remove it, click again to restore · black bearing walls cannot be removed'};
   const h = $('#modehint'); h.textContent = hints[ui.tool]; h.classList.toggle('show', !!hints[ui.tool]);
 }
 
-/* ======================= 視圖 ======================= */
+/* ======================= View ======================= */
 function applyView(){
   const W = svg.clientWidth, H = svg.clientHeight;
   svg.setAttribute('viewBox', `${view.x0} ${view.y0} ${W/view.s} ${H/view.s}`);
@@ -2049,7 +2013,7 @@ function toMM(e){
   return pt.matrixTransform(svg.getScreenCTM().inverse());
 }
 
-/* ======================= 吸附 ======================= */
+/* ======================= Snap ======================= */
 const grid = () => 10;
 let furnitureGuides=[];
 function clearFurnitureGuides(){furnitureGuides=[];document.querySelector('#gSnapGuides')?.replaceChildren();}
@@ -2058,10 +2022,10 @@ function renderFurnitureGuides(){
  g.innerHTML=furnitureGuides.map(guide=>{
   if(guide.axis==='wall'){
     const {a,b,position}=guide;
-    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#1d93bb" stroke-width="${2/view.s}" stroke-dasharray="${6/view.s} ${4/view.s}"/><circle cx="${position.x}" cy="${position.y}" r="${4/view.s}" fill="#1d93bb"/><text x="${position.x+8/view.s}" y="${position.y-8/view.s}" font-size="${12/view.s}" fill="#087293" stroke="#fff" stroke-width="${3/view.s}" paint-order="stroke">${tr('貼齊牆面','Wall Snap')}</text>`;
+    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#1d93bb" stroke-width="${2/view.s}" stroke-dasharray="${6/view.s} ${4/view.s}"/><circle cx="${position.x}" cy="${position.y}" r="${4/view.s}" fill="#1d93bb"/><text x="${position.x+8/view.s}" y="${position.y-8/view.s}" font-size="${12/view.s}" fill="#087293" stroke="#fff" stroke-width="${3/view.s}" paint-order="stroke">${'Wall Snap'}</text>`;
   }
   const vertical=guide.axis==='x',x1=vertical?guide.position:guide.from,y1=vertical?guide.from:guide.position,x2=vertical?guide.position:guide.to,y2=vertical?guide.to:guide.position;
-  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1d93bb" stroke-width="${1.5/view.s}" stroke-dasharray="${5/view.s} ${4/view.s}"/><text x="${x2+5/view.s}" y="${y2-5/view.s}" font-size="${11/view.s}" fill="#087293" stroke="#fff" stroke-width="${3/view.s}" paint-order="stroke">${tr('對齊','Align')}</text>`;
+  return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1d93bb" stroke-width="${1.5/view.s}" stroke-dasharray="${5/view.s} ${4/view.s}"/><text x="${x2+5/view.s}" y="${y2-5/view.s}" font-size="${11/view.s}" fill="#087293" stroke="#fff" stroke-width="${3/view.s}" paint-order="stroke">${'Align'}</text>`;
  }).join('');
 }
 function collisionWalls(){
@@ -2077,7 +2041,7 @@ function renderCollisionWarnings(){
  const errors=hits.filter(h=>h.severity==='collision'),clear=hits.filter(h=>h.severity==='clearance');
  if(!hits.length){g.innerHTML='';return;}
  const severity=errors.length?'collision':'clearance',color=errors.length?'#dc4e4a':'#e4a12b';
- const label=errors.length?tr(`碰撞警告 ${errors.length} 處`,`${errors.length} Collision Warning${errors.length>1?'s':''}`):tr(`安全距離不足 ${clear.length} 處`,`${clear.length} Clearance Warning${clear.length>1?'s':''}`);
+ const label=errors.length?`${errors.length} Collision Warning${errors.length>1?'s':''}`:`${clear.length} Clearance Warning${clear.length>1?'s':''}`;
  const escLabel=esc(label);
  const r=Math.max(12,11/view.s),px=f.cx,py=f.cy-(Math.max(f.w,f.d)/2)-22/view.s;
  g.innerHTML=`<polygon points="${poly}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-width="${2/view.s}" stroke-dasharray="${6/view.s} ${4/view.s}"/>`+
@@ -2097,10 +2061,10 @@ function renderPlanDiagnostics(){
    return `<g transform="translate(${issue.x} ${issue.y})" pointer-events="none"><circle r="${11*k}" fill="${color}" stroke="white" stroke-width="${2*k}"/><text y="${4*k}" text-anchor="middle" font-size="${11*k}" fill="white" font-weight="bold">${i+1}</text></g>`;
  }).join('');
  list.hidden=false;
- const diagTitle = issue => issue.severity==='collision' ? tr('物件重疊','Object Overlap') : issue.severity==='clearance' ? tr('家具間距不足','Insufficient Clearance') : tr('可能的狹窄通道','Possible Narrow Passage');
- list.innerHTML=`<div class="diag-head"><b>${tr('空間檢查','Space Diagnostics')}</b><button type="button" id="diagClose" aria-label="${tr('關閉空間檢查','Close Diagnostics')}">×</button></div><div class="diag-summary">${tr(`碰撞 ${summary.collisions} · 間距 ${summary.clearances} · 通道提醒 ${summary.walkways}`, `Collisions: ${summary.collisions} · Clearances: ${summary.clearances} · Walkways: ${summary.walkways}`)}</div>` +
- (issues.length?issues.slice(0,40).map((issue,i)=>`<button type="button" class="diag-issue" data-diag-fid="${esc(issue.furnitureId)}"><b>${i+1}. ${esc(diagTitle(issue))}</b><small>${esc(issue.detail)}</small></button>`).join(''):`<p class="diag-empty">${tr('目前沒有發現需要提醒的家具碰撞或間距問題。','No furniture collisions or clearance issues detected.')}</p>`) +
- (issues.length>40?`<p class="diag-empty">${tr(`尚有 ${issues.length-40} 項，請先處理已顯示的問題。`, `${issues.length-40} more items; please resolve displayed issues first.`)}</p>`:'');
+ const diagTitle = issue => issue.severity==='collision' ? 'Object Overlap' : issue.severity==='clearance' ? 'Insufficient Clearance' : 'Possible Narrow Passage';
+ list.innerHTML=`<div class="diag-head"><b>${'Space Diagnostics'}</b><button type="button" id="diagClose" aria-label="${'Close Diagnostics'}">×</button></div><div class="diag-summary">${`Collisions: ${summary.collisions} · Clearances: ${summary.clearances} · Walkways: ${summary.walkways}`}</div>` +
+ (issues.length?issues.slice(0,40).map((issue,i)=>`<button type="button" class="diag-issue" data-diag-fid="${esc(issue.furnitureId)}"><b>${i+1}. ${esc(diagTitle(issue))}</b><small>${esc(issue.detail)}</small></button>`).join(''):`<p class="diag-empty">${'No furniture collisions or clearance issues detected.'}</p>`) +
+ (issues.length>40?`<p class="diag-empty">${`${issues.length-40} more items; please resolve displayed issues first.`}</p>`:'');
  list.querySelector('#diagClose').onclick=()=>{ui.layers.diagnostics=false;syncLayerButtons();renderPlanDiagnostics();};
  list.querySelectorAll('[data-diag-fid]').forEach(el=>el.onclick=()=>{
    const id=el.dataset.diagFid,f=state.furniture.find(x=>String(x.id)===id);if(!f)return;
@@ -2136,14 +2100,14 @@ function snapPoint(p, shift){
   return {x, y};
 }
 
-/* ======================= 指針交互 ======================= */
-const touches = new Map();                     // 當前按在平面圖上的手指
+/* ======================= Pointer interaction ======================= */
+const touches = new Map();                     // fingers currently on the plan
 const svgXY = (x, y) => { const r = svg.getBoundingClientRect(); return [x - r.left, y - r.top]; };
 function pinchInfo(){
   const [a, b] = [...touches.values()];
   return {d:Math.max(1, Math.hypot(b.x-a.x, b.y-a.y)), c:svgXY((a.x+b.x)/2, (a.y+b.y)/2)};
 }
-// 結束當前拖曳：移動過的家具記入復原棧
+// end current drag: moved furniture is pushed onto the undo stack
 function endDrag(cancel){
   const d = drag; drag = null; svg.classList.remove('panning'); clearFurnitureGuides();
   if (!d) return;
@@ -2163,7 +2127,7 @@ function endDrag(cancel){
     if (d.moved && ui.mA && ui.mCur && Math.hypot(ui.mCur.x-ui.mA.x, ui.mCur.y-ui.mA.y) > 20){
       const a = ui.mA, b = ui.mCur; ui.mA = ui.mCur = null; mutate(() => state.measures.push({a, b}));
     }
-    renderMeasure(); return;                   // 沒拖曳：保留起點，等第二次點擊
+    renderMeasure(); return;                   // no drag: keep the start point and wait for a second click
   }
   if (d.kind === 'pan'){
     if (!cancel && !d.moved && ui.tool === 'select') select(d.room ? {kind:'room', id:d.room} : null);
@@ -2188,7 +2152,7 @@ const onEditorPointerDown = e => {
   if (e.pointerType !== 'mouse'){
     touches.set(e.pointerId, {x:e.clientX, y:e.clientY});
     svg.setPointerCapture(e.pointerId);
-    if (touches.size >= 2){                    // 第二根手指落下：取消單指操作，進入雙指縮放 / 平移
+    if (touches.size >= 2){                    // second finger down: cancel single-finger action and enter pinch zoom / pan
       endDrag(drag?.kind === 'measure' || drag?.kind === 'pan');
       const {d, c} = pinchInfo();
       pinch = {d, c, s:view.s, px:view.x0 + c[0]/view.s, py:view.y0 + c[1]/view.s};
@@ -2214,7 +2178,7 @@ const onEditorPointerDown = e => {
   }
   if(ui.tool==='wallMove' && t.closest('[data-wall]')){
     const index=Number(t.closest('[data-wall]').dataset.wall.slice(1));
-    if(wallHasOpening(WALLS[index])){toast(tr('這面牆含門窗開口，請先調整門窗位置再移動', 'This wall contains openings; move openings before moving wall'));return;}
+    if(wallHasOpening(WALLS[index])){toast('This wall contains openings; move openings before moving wall');return;}
     select({kind:'wall',index});
     drag={kind:'wallMove',index,wall:[...WALLS[index]],origin:p,sx:e.clientX,sy:e.clientY,before:snap(),moved:false};
     svg.setPointerCapture(e.pointerId);return;
@@ -2316,7 +2280,7 @@ const onEditorPointerMove = e => {
     renderWalls();renderOpenings();renderDims();renderSel();return;
   }
   const f = getF(drag.id); if (!f) return;
-  if (!drag.moved && !far) return;             // 輕點家具不應讓它抖動一下
+  if (!drag.moved && !far) return;             // a tap on furniture should not nudge it
   drag.moved = true;
   if (drag.kind === 'move'){
     const [nextX,nextY]=drag.group?[Math.round((p.x-drag.ox)/10)*10,Math.round((p.y-drag.oy)/10)*10]:snapMove(f,p.x-drag.ox,p.y-drag.oy);
@@ -2337,11 +2301,11 @@ const onEditorPointerMove = e => {
 
 function onPointerEnd(e){
   touches.delete(e.pointerId);
-  if (pinch){ if (touches.size < 2) pinch = null; return; }   // 雙指結束後，剩下的手指不再觸發操作
+  if (pinch){ if (touches.size < 2) pinch = null; return; }   // after pinch ends, the remaining finger does not trigger actions
   endDrag(e.type === 'pointercancel');
 }
 
-// 阻止 iPad Safari 把雙指手勢當成整頁縮放
+// prevent iPad Safari from treating pinch as page zoom
 ['gesturestart','gesturechange','gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
 
 const onEditorWheel = e => {
@@ -2357,7 +2321,7 @@ pointerController.attach();
 svg.addEventListener('contextmenu', e => { if (ui.tool==='measure'){ e.preventDefault(); ui.mA = null; renderMeasure(); } });
 
 
-/* ======================= 鍵盤 ======================= */
+/* ======================= Keyboard ======================= */
 document.addEventListener('keydown', e => {
   if (e.target.matches('input,select,textarea')) return;
   if (sceneController?.walking()) return;
@@ -2393,7 +2357,7 @@ window.addEventListener('floorplan:render-style-changed', () => {
   svgRenderer.render();
 });
 
-/* ======================= 導入導出 ======================= */
+/* ======================= Import / export ======================= */
 async function download(name, blob){ if(!await authorizeExport(name))return; const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 function exportPlanPNG(construction=false){
   if (is3D() && !construction) return sceneController.shot();
@@ -2408,7 +2372,7 @@ function exportPlanPNG(construction=false){
     const title = document.createElementNS('http://www.w3.org/2000/svg','text');
     title.setAttribute('x', BOUNDS.x + 320); title.setAttribute('y', BOUNDS.y + 430);
     title.setAttribute('font-size','250'); title.setAttribute('font-weight','700'); title.setAttribute('fill','#f5f5f7');
-    title.textContent = tr('施工尺寸圖 · 單位 mm · 面積含坪數', 'Construction Dimension Plan · mm · Areas incl. ping');
+    title.textContent = 'Construction Dimension Plan · mm · Areas incl. ping';
     clone.appendChild(title);
   }
   clone.querySelector('#gGrid').innerHTML = `<rect x="-20000" y="-20000" width="55000" height="55000" fill="${ui.layers.grid?'url(#grid)':'#121214'}"/>`;
@@ -2419,18 +2383,18 @@ function exportPlanPNG(construction=false){
   img.onload = () => {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     cv.getContext('2d').drawImage(img, 0, 0, W, H);
-    cv.toBlob(b => download(construction ? tr('施工尺寸圖', 'construction-dimension-plan') + '.png' : tr('房型裝修方案', 'floor-plan-design') + '.png', b));
+    cv.toBlob(b => download(construction ? 'construction-dimension-plan' + '.png' : 'floor-plan-design' + '.png', b));
   };
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
 }
 function exportPNG(){ exportPlanPNG(false); }
 function exportConstructionPNG(){ exportPlanPNG(true); }
 
-/* ======================= 雜項 ======================= */
+/* ======================= Misc ======================= */
 let toastT;
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
 
-/* ======================= 2D / 3D 切換 ======================= */
+/* ======================= 2D / 3D switch ======================= */
 let viewMode = '2d', switching = false;
 const is3D = () => viewMode === '3d';
 const TIPS = () => ({
@@ -2448,7 +2412,7 @@ async function setView(m){
     try { await ensureSceneController(); }
     catch (error) { console.warn('3D engine failed to load', error); }
   }
-  if (!sceneController) return toast(tr('3D 引擎仍在載入或載入失敗，請稍後再試或重新整理頁面。', 'The 3D engine is loading or failed to load. Try again or reload the page.'));
+  if (!sceneController) return toast('The 3D engine is loading or failed to load. Try again or reload the page.');
   switching = true; document.body.classList.add('busy');
   beginPlanWork();
   try {
@@ -2495,55 +2459,55 @@ function setConstructionMode(on){
   document.body.classList.toggle('construction', on);
   document.querySelectorAll('#layers [data-layer]').forEach(x => x.classList.toggle('on', !!ui.layers[x.dataset.layer]));
   renderAll();
-  toast(on ? tr('已開啟施工圖模式：隱藏家具並保留房名與尺寸', 'Construction mode on: furniture hidden; labels and dimensions retained') : tr('已回復一般編輯模式', 'Returned to normal editing mode'));
+  toast(on ? 'Construction mode on: furniture hidden; labels and dimensions retained' : 'Returned to normal editing mode');
 }
 $('#zoomIn').onclick = () => zoomCenter(1.25);
 $('#zoomOut').onclick = () => zoomCenter(.8);
 $('#fit').onclick = fitView;
-$('#s60').onclick = () => { setRatio(60); toast(tr('已按 1:60 顯示（與原始房型圖同比例）', 'Showing at 1:60 (same scale as the original plan)')); };
+$('#s60').onclick = () => { setRatio(60); toast('Showing at 1:60 (same scale as the original plan)'); };
 $('#s100').onclick = () => setRatio(100);
 $('#undo').onclick = undo; $('#redo').onclick = redo;
 $('#clearAll').onclick = clearLayout;
 
-/* 全螢幕：標準 API + Safari（iPad）的 webkit 前綴版本 */
+/* Fullscreen: standard API plus Safari (iPad) webkit prefix */
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
 function toggleFullscreen(){
   const de = document.documentElement;
   if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
   else {
     const req = de.requestFullscreen || de.webkitRequestFullscreen;
-    if (!req) return toast(tr('當前瀏覽器不支持網頁全螢幕，可在 Safari 中「添加到主屏幕」後以全螢幕方式打開', 'Fullscreen is not supported here — in Safari, use "Add to Home Screen" to open it fullscreen'));
-    Promise.resolve(req.call(de)).catch(() => toast(tr('無法進入全螢幕', 'Could not enter fullscreen')));
+    if (!req) return toast('Fullscreen is not supported here — in Safari, use "Add to Home Screen" to open it fullscreen');
+    Promise.resolve(req.call(de)).catch(() => toast('Could not enter fullscreen'));
   }
 }
 function syncFullscreen(){
   const on = !!fsEl(), b = $('#fullscreen');
-  const label = on ? tr('退出全螢幕', 'Exit fullscreen') : tr('全螢幕', 'Fullscreen');
+  const label = on ? 'Exit fullscreen' : 'Fullscreen';
   b.innerHTML = iconSvg(on ? 'minimize' : 'maximize', 16);
   b.setAttribute('aria-label', label);
   b.title = label + ' (Shift+F)';
 }
 $('#fullscreen').onclick = toggleFullscreen;
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => document.addEventListener(t, syncFullscreen));
-// 已從主屏幕以獨立 App 方式打開時本就是全螢幕，隱藏按鈕
+// When launched as a home-screen app it is already fullscreen, so hide the button
 if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) $('#fullscreen').hidden = true;
-// 觸屏上點菜單以外的地方收起「文件」菜單
+// On touch, tapping outside the menu closes the File menu
 document.addEventListener('pointerdown', e => { const m = $('details.menu'); if (m?.open && !m.contains(e.target)) m.open = false; });
 $('#exportPng').onclick = exportPNG;
 $('#exportConstruction').onclick = exportConstructionPNG;
-$('#exportJson').onclick = () => download(tr('房型室內設計方案', 'floor-plan-design') + '.json', new Blob([JSON.stringify(state, null, 2)], {type:'application/json'}));
+$('#exportJson').onclick = () => download('floor-plan-design' + '.json', new Blob([JSON.stringify(state, null, 2)], {type:'application/json'}));
 $('#importJson').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = e => {
   const file = e.target.files[0]; if (!file) return;
   file.text().then(txt => {
-    try { const s = JSON.parse(txt); if (!Array.isArray(s.furniture)) throw 0; const b = snap(); replaceProject(fixState(s)); ui.sel = null; commit(b); renderAll(); toast(tr('方案已導入', 'Plan imported')); }
-    catch(err){ toast(tr('文件格式不正確', 'Invalid file format')); }
+    try { const s = JSON.parse(txt); if (!Array.isArray(s.furniture)) throw 0; const b = snap(); replaceProject(fixState(s)); ui.sel = null; commit(b); renderAll(); toast('Plan imported'); }
+    catch(err){ toast('Invalid file format'); }
   });
   e.target.value = '';
 };
-$('#reset').onclick = () => { if (confirm(tr('還原成空白方案？（可復原）', 'Reset to a blank plan? (undoable)'))){ const b = snap(); replaceProject(defaultState()); ui.sel = null; commit(b); renderAll(); } };
-// 橫豎屏切換、表頭換行等都會改變畫布尺寸；尺寸從 0 還原（如首次格局）時重新符合視窗
-// 其餘尺寸變化（收起 / 展開面板等）保持畫面中心不動
+$('#reset').onclick = () => { if (confirm('Reset to a blank plan? (undoable)')){ const b = snap(); replaceProject(defaultState()); ui.sel = null; commit(b); renderAll(); } };
+// Orientation changes and header wrapping resize the canvas; restore from 0 (first layout) by fitting the window
+// Other size changes (collapse / expand panels) keep the view center still
 let lastW = 0, lastH = 0;
 new ResizeObserver(() => {
   const w = svg.clientWidth, h = svg.clientHeight; if (!w) return;
@@ -2553,21 +2517,21 @@ new ResizeObserver(() => {
 }).observe(svg);
 
 function setLang(l){
-  LANG = l; try { localStorage.setItem(LANG_KEY, l); } catch(e) {}
-  if (viewState) viewState.language = l;
+  LANG = 'en'; try { localStorage.setItem(LANG_KEY, LANG); } catch(e) {}
+  if (viewState) viewState.language = LANG;
   applyStaticLang(); syncFullscreen(); syncModeHint();
   renderOpenings(); renderAll();
   $('#tip').textContent = TIPS()[viewMode];
   sceneController?.relang();
 }
-window.addEventListener('floorplan:locale-changed', e => { const l=e.detail==='zh-TW'?'zht':e.detail; if(l!==LANG)setLang(l); });
+window.addEventListener('floorplan:locale-changed', () => { if (LANG !== 'en') setLang('en'); });
 function houseDimensions() {
   const form=$('#houseDialog form');
   if (!form.reportValidity()) return null;
   const width=Number($('#houseWidth').value)*1000,depth=Number($('#houseDepth').value)*1000;
   return Number.isFinite(width)&&Number.isFinite(depth)&&width>=1000&&depth>=1000&&width<=50000&&depth<=50000 ? [width,depth] : null;
 }
-function previewHouseArea(){const dims=houseDimensions();$('#houseArea').textContent=dims?`${tr('地坪範圍：','Floor area:')} ${areaUnit(dims[0]*dims[1]/1e6)}`:'';}
+function previewHouseArea(){const dims=houseDimensions();$('#houseArea').textContent=dims?`${'Floor area:'} ${areaUnit(dims[0]*dims[1]/1e6)}`:'';}
 $('#houseSettings').onclick=()=>{
   const [x,y,x1,y1]=houseBounds(ROOMS);
   $('#houseWidth').value=((x1-x)/1000).toFixed(2);$('#houseDepth').value=((y1-y)/1000).toFixed(2);
@@ -2577,7 +2541,7 @@ $('#houseWidth').onchange=previewHouseArea;$('#houseDepth').onchange=previewHous
 $('#resizeHouse').onclick=()=>{
   const dims=houseDimensions();if(!dims)return;
   mutate(()=>{const a=resizeArchitecture(captureArchitecture(state.rooms),state.furniture,state.measures,...dims);restoreArchitecture(a);state.archVersion=(state.archVersion||0)+1;ui.sel=null;});
-  $('#houseDialog').close();fitView();toast(tr('已套用房屋尺寸，可使用復原還原。','House resized. Undo is available.'));
+  $('#houseDialog').close();fitView();toast('House resized. Undo is available.');
 };
 $('#newEmptyHouse').onclick=()=>{
   const dims=houseDimensions();if(!dims)return;
@@ -2586,10 +2550,10 @@ $('#newEmptyHouse').onclick=()=>{
   restoreArchitecture({version:ARCHITECTURE_VERSION,walls:g.walls,windows:g.wins,doors:g.doors,slides:g.slides,rooms:g.rooms});
   state.rooms=Object.fromEntries(g.rooms.map(r=>[r.id,{name:r.name,mat:r.mat}]));ui.sel=null;
   setPlanBounds('empty');
-  commit(before);$('#houseDialog').close();renderAll();fitView();toast(tr('已建立空白房型，可從家具庫加入物件。','Blank plan created. Add items from the library.'));
+  commit(before);$('#houseDialog').close();renderAll();fitView();toast('Blank plan created. Add items from the library.');
 };
-// 房數規劃必須同時更新 Project Store 和建築幾何工作副本。
-// 僅替換 state 會讓 ROOMS/WALLS 仍停留在前一個房型，造成圖面看似未切換。
+// Layout changes must update both the Project Store and the architecture working copy.
+// Replacing only state leaves ROOMS/WALLS on the previous layout, so the drawing looks unchanged.
 function switchRoomLayout(next) {
   if (!LAYOUT_GUIDES[next]) return false;
   if (next === state.layoutType) return false;
@@ -2600,28 +2564,28 @@ function switchRoomLayout(next) {
   try {
     const nextProject = makeState(next);
     replaceProject(nextProject);
-    if (!restoreArchitecture(state.architecture)) throw new Error('房型建築資料無法還原');
+    if (!restoreArchitecture(state.architecture)) throw new Error('Could not restore layout architecture');
     setPlanBounds(next);
     ui.sel = null;
     selectionManager.clear?.();
     multiFurniture.clear();
     clearFurnitureGuides();
     validateSel();
-    // 房型是整體結構變更，不能只刷新 SVG 的 dirty layers。
+    // A layout change is a full structural update and cannot refresh only dirty SVG layers.
     svgRenderer.invalidate();
     fitView();
     commit(before);
     renderAll();
     if (viewState) viewState.layoutType = next;
-    toast(tr(`已切換為${LAYOUT_GUIDES[next].name}規劃目標`, `Switched to the ${next}-bedroom planning goal`));
+    toast(`Switched to the ${next}-bedroom planning goal`);
     return true;
   } catch (error) {
-    console.error('切換房型失敗', error);
+    console.error('Failed to switch layout', error);
     replaceProject(previous);
     restoreArchitecture(state.architecture);
     setPlanBounds(state.layoutType);
     fitView(); renderAll();
-    toast(tr('切換房型失敗，已還原原有設計', 'Could not switch layout; previous design restored'));
+    toast('Could not switch layout; previous design restored');
     return false;
   }
 }
@@ -2629,27 +2593,27 @@ $('#layoutType').addEventListener('change', e => {
   try {
     if (!switchRoomLayout(e.target.value)) e.target.value = state.layoutType;
   } catch (error) {
-    console.error('房數規劃切換例外', error);
+    console.error('Layout switch exception', error);
     e.target.value = state.layoutType;
-    toast(tr('房型切換發生錯誤，請查看主控台', 'Layout switch failed; check the console'));
+    toast('Layout switch failed; check the console');
   }
 });
 
 $('#splitWall').onclick=splitSelectedWall;
-completeCatalog(s2t);
+completeCatalog();
 applyStaticLang(); syncFullscreen();
 if (viewState) { viewState.language = LANG; viewState.layoutType = state.layoutType; }
 buildDefs(); renderOpenings(); renderDims();
 $('#tip').textContent = TIPS()['2d'];
 fitView(); renderAll();
 
-// 供 3D 場景使用；state 為 live binding，匯入與復原後仍指向最新方案。
+// Used by the 3D scene; state is a live binding and still points at the latest project after import or undo.
 export { ANGLED_WALLS, R, entry, WALLS, WINS, DOORS, SLIDES, ROOMS, tr, nm, COARSE, TAP, $, state, ui, view, snap, commit, cancelCommand, getF, area, ln, renderAll, esc, near, select, snapMove, drag, download, LIB };
 
-// F3: Ribbon 排列指令以單一 mutate 交易寫入，支援整批復原。
+// F3: Ribbon arrange commands write one mutate transaction so the batch can be undone.
 document.querySelectorAll('[data-furn-arrange]').forEach(button=>{button.addEventListener('click',()=>applyFurnitureArrangement(button.dataset.furnArrange));});
 document.querySelectorAll('[data-furn-group]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.furnGroup==='create')groupFurnitureSelection();else ungroupFurnitureSelection();}));
-// 自訂角度使用原生 modal dialog；確認後才建立一筆旋轉歷史紀錄。
+// Custom angle uses a native modal dialog; a rotation history entry is created only after confirm.
 const furnitureRotationDialog = document.getElementById('rotateFurnitureDialog');
 const furnitureRotationForm = document.getElementById('rotateFurnitureForm');
 const furnitureRotationInput = document.getElementById('rotateFurnitureAngle');
@@ -2669,7 +2633,7 @@ furnitureRotationForm?.addEventListener('submit', event => {
 });
 document.querySelectorAll('[data-furn-rotate]').forEach(button => button.addEventListener('click', () => {
   if (button.dataset.furnRotate === 'custom') {
-    if (!selectedFurniture().length) { toast(tr('請先選取家具', 'Please select furniture first')); return; }
+    if (!selectedFurniture().length) { toast('Please select furniture first'); return; }
     furnitureRotationInput.value = '45';
     furnitureRotationError.hidden = true;
     furnitureRotationDialog.showModal();
@@ -2681,7 +2645,7 @@ document.querySelectorAll('[data-furn-rotate]').forEach(button => button.addEven
 }));
 
 // Load persisted GLB catalog without changing the existing layout JSON format.
-refreshModelCatalog(LIB).catch(e=>console.warn('GLB 模型庫載入失敗',e));
+refreshModelCatalog(LIB).catch(e=>console.warn('Failed to load GLB model library',e));
 
 let aiPreviewBefore = null;
 let aiPrevIds = null;
@@ -2726,13 +2690,13 @@ window.addEventListener('floorplan:studio-restore', event => {
   } catch (err) {
     aiPreviewBefore = null;
     aiPrevIds = null;
-    console.error('設計版本還原失敗', err);
+    console.error('Failed to restore design version', err);
     replaceProject(JSON.parse(before));
     restoreArchitecture(state.architecture);
     renderAll();
   }
 });
-window.addEventListener('floorplan:storage-error',event=>{ toast(event.detail?.message || tr('儲存失敗，請匯出備份', 'Save failed; please export a backup')); });
+window.addEventListener('floorplan:storage-error',event=>{ toast(event.detail?.message || 'Save failed; please export a backup'); });
 window.addEventListener('floorplan:ai-action', event => {
   const action = event.detail || {};
   if (action.type === 'undo') undo();

@@ -21,7 +21,7 @@ const CHUNKS = [
   {
     id: 'blank',
     tags: ['vide', 'zero', '0', 'blank', 'empty', 'partir', 'commence', 'nouveau'],
-    text: 'A blank plan starts as one open room. To build from zero, emit a full compact plan with rooms, labels, sizes and items. Create a bathroom before placing a toilet. Create a living room before furnishing a sofa.',
+    text: 'A blank plan starts as one open room. To build from zero, emit a full compact plan with rooms, labels, sizes and items. Default homes are L-shaped or stepped, not square. Use a square plan only if the user asks for a square house. Create a bathroom before placing a toilet. Create a living room before furnishing a sofa.',
   },
   {
     id: 'placement',

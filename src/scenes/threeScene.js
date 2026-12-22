@@ -6,10 +6,10 @@ import { editorPreferences } from '../services/editorPreferences.js';
 import { ANGLED_WALLS, R, entry, WALLS, WINS, DOORS, SLIDES, ROOMS, tr, nm, COARSE, TAP, $, state, ui, view, snap, commit, cancelCommand as cancelDrag, getF, area, ln, renderAll, esc, near, select, snapMove, drag, download } from '../editor/planEditor.js';
 
 /* ============================================================
- *  3D 場景（three.js）—— 與 2D 共用 state / ui，切換時帶過渡動畫：
- *  2D → 3D：3D 相機先以正俯視對齊當前 2D 視口（比例、位置一致），
- *           交叉淡入後鏡頭傾斜環繞、牆體從地面升起、家具隨後立起；
- *  3D → 2D：反向——家具收起、牆體下沉、鏡頭回到正俯視並淡出到平面圖。
+ *  3D scene (three.js) sharing state / ui with 2D, with a transition:
+ *  2D → 3D: the 3D camera first matches the current 2D viewport in top view (same scale and position),
+ *           then after the crossfade the camera tilts and orbits, walls rise from the floor, then furniture stands up;
+ *  3D → 2D: reverse — furniture folds, walls sink, camera returns to top view and fades to the plan.
  * ============================================================ */
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -20,7 +20,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 
 const stage = $('#stage'), host = $('#view3d');
-const OX = 6000, OY = 5300, H = 2.8, FOV = 45;       // 房型中心放在世界原點，層高 2.8 m
+const OX = 6000, OY = 5300, H = 2.8, FOV = 45;       // layout center at world origin, storey height 2.8 m
 const wx = x => (x - OX) / 1000, wz = y => (y - OY) / 1000, M = v => v / 1000;
 const SW = () => stage.clientWidth, SH = () => stage.clientHeight;
 const opt = {cut:2.8, furn:true, labels:true, night:false, hour:10, mode:'orbit'};
@@ -33,7 +33,7 @@ let archFloor, archUp, furnG, labelG, lampG, colliders = [], selKey = null, selH
 let sigArch = '', sigFurn = '', sigLabels = '', grow = 1, furnGrow = 1;
 const doors = [], keys = {};
 
-/* ======================= 初始化 ======================= */
+/* ======================= Init ======================= */
 function init(){
   if (inited) return; inited = true;
   renderer = new THREE.WebGLRenderer({antialias:true, preserveDrawingBuffer:true, powerPreference:'low-power'});
@@ -109,8 +109,8 @@ function init(){
   });
   cv.addEventListener('pointercancel', e => { if (look?.id === e.pointerId) look = null; });
 
-  // 按住已選取的家具拖曳：沿地面擺放（與 2D 共用網格和貼齊牆面）。
-  // 在父元素上用捕獲階段監聽，趕在 OrbitControls 之前關掉它，避免同時旋轉鏡頭
+  // Drag selected furniture along the floor (shared grid and wall snap with 2D).
+  // Listen on the parent in capture phase and disable OrbitControls first so the camera does not orbit at the same time
   let fdrag = null;
   host.addEventListener('pointerdown', e => {
     if (studio.tool!=='off' || e.target !== cv || !e.isPrimary || anim || opt.mode !== 'orbit' || ui.sel?.kind !== 'furn') return;
@@ -125,7 +125,7 @@ function init(){
     const f = getF(fdrag.id), g = groundAt(e.clientX, e.clientY); if (!f || !g) return;
     fdrag.moved = true; cv.style.cursor = 'grabbing';
     [f.cx, f.cy] = snapMove(f, g.x - fdrag.ox, g.y - fdrag.oy);
-    furnG.children.find(o => o.userData.fid === f.id)?.position.set(wx(f.cx), bayCushionHeightOffset(f), wz(f.cy));   // 拖曳中只挪模型，鬆手再整體同步
+    furnG.children.find(o => o.userData.fid === f.id)?.position.set(wx(f.cx), bayCushionHeightOffset(f), wz(f.cy));   // while dragging only move the model; sync everything on release
   });
   const endF = e => {
     if (!fdrag || e.pointerId !== fdrag.pid) return;
@@ -141,7 +141,7 @@ function init(){
     const tap = downAt && Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) <= TAP;
     if (look?.id === e.pointerId){
       look = null;
-      if (tap){ const h = pick(e); if (h?.door && h.dist < 3.5) h.door.open = !h.door.open; }   // 漫遊時點擊門片開關
+      if (tap){ const h = pick(e); if (h?.door && h.dist < 3.5) h.door.open = !h.door.open; }   // in walk mode, click a door leaf to toggle it
       return;
     }
     if (anim || opt.mode !== 'orbit' || !tap) return;
@@ -160,14 +160,14 @@ function init(){
   bindUI();
 }
 
-/* ======================= 材質 ======================= */
+/* ======================= Materials ======================= */
 const matCache = new Map();
 let envTex = null, envK = 1;
 function mat(color, o = {}){
   const key = color + JSON.stringify(o);
   if (!matCache.has(key)){
     const m = new THREE.MeshStandardMaterial({color, roughness:.7, ...o});
-    // 金屬 / 光滑表面掛環境反射，牆面等啞光材質不掛，避免整體變亮
+    // Metal / glossy surfaces get environment reflection; matte walls do not, to avoid washing out the scene
     if (envTex && (m.metalness > 0 || m.roughness < .4)){ m.envMap = envTex; m.userData.env = m.metalness > .5 ? 1 : .5; m.envMapIntensity = m.userData.env*envK; }
     matCache.set(key, m);
   }
@@ -175,7 +175,7 @@ function mat(color, o = {}){
 }
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const rgbK = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v*k))); return `rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`; };
-// 地面貼圖按真實尺寸平鋪（UV 單位 = 米）
+// Floor textures tile at real size (UV units = metres)
 const TEX = {
   wood:{sx:1.8, sy:.36, base:'#eedecb', rough:.55}, walnut:{sx:1.8, sy:.36, base:'#bda188', rough:.5},
   tile800:{sx:.8, sy:.8, base:'#f6f3ed', grout:'#e5decb', rough:.3}, tile600:{sx:.6, sy:.6, base:'#eef1ef', grout:'#d8dedb', rough:.35},
@@ -265,7 +265,7 @@ function applyRenderStyle3D(style = editorPreferences.renderStyle){
 }
 window.addEventListener('floorplan:render-style-changed', e => applyRenderStyle3D(e.detail));
 
-/* ======================= 几何小工具（y = 底面高度） ======================= */
+/* ======================= Geometry helpers (y = bottom height) ======================= */
 const asMat = m => typeof m === 'string' ? mat(m) : m;
 const sh = o => { o.castShadow = o.receiveShadow = true; return o; };
 const mesh = (geo, m) => sh(new THREE.Mesh(geo, asMat(m)));
@@ -279,29 +279,29 @@ function rbox(w, h, d, m, x = 0, y = 0, z = 0, r = .04){
 function cyl(rt, rb, h, m, x = 0, y = 0, z = 0, seg = 28){
   const o = mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m); o.position.set(x, y + h/2, z); return o;
 }
-// 旋轉體：pts = [[半徑, 高度], …] 自下而上，y = 底面
+// Lathe: pts = [[radius, height], ...] bottom to top, y = base
 function lathe(pts, m, x = 0, y = 0, z = 0, seg = 40){
   const o = mesh(new THREE.LatheGeometry(pts.map(([r, h]) => new THREE.Vector2(Math.max(r, 1e-4), h)), seg), m); o.position.set(x, y, z); return o;
 }
-// 兩點之間的圓桿，r0 在 a 端、r1 在 b 端（收分椅腿、斜撐）
+// Round rod between two points, r0 at a and r1 at b (tapered legs, braces)
 function rod(a, b, r0, m, r1 = r0, seg = 12){
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), o = mesh(new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), seg), m);
   o.position.copy(A).add(B).multiplyScalar(.5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); return o;
 }
-// 沿曲線的圓管（水龍頭、扶手、燈臂）
+// Tube along a curve (faucet, rail, lamp arm)
 const tube = (pts, r, m, seg = 40) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), seg, r, 10), m);
-// 橢球（靠墊、葉片、豆袋），y = 中心
+// Ellipsoid (cushion, leaf, beanbag), y = center
 function blob(rx, ry, rz, m, x = 0, y = 0, z = 0, seg = 24){
   const o = mesh(new THREE.SphereGeometry(1, seg, Math.round(seg*.7)), m); o.scale.set(rx, ry, rz); o.position.set(x, y, z); return o;
 }
-// 水平圓環，y = 中心
+// Horizontal torus, y = center
 function ring(R, r, m, x = 0, y = 0, z = 0){ const o = mesh(new THREE.TorusGeometry(R, r, 10, 48), m); o.rotation.x = Math.PI/2; o.position.set(x, y, z); return o; }
 function rrect(w, d, r){
   const s = new THREE.Shape(), x = -w/2, y = -d/2; r = Math.min(r, w/2 - .001, d/2 - .001);
   s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + d - r); s.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
   s.lineTo(x + r, y + d); s.quadraticCurveTo(x, y + d, x, y + d - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s;
 }
-// 中空圓角框（浴缸、水槽沿、椅背框）：外 w×d、壁厚 t、高 h
+// Hollow rounded frame (tub, sink rim, chair back): outer w×d, wall t, height h
 function shell(w, d, h, t, r, m, x = 0, y = 0, z = 0){
   const s = rrect(w, d, r); s.holes.push(rrect(w - 2*t, d - 2*t, Math.max(.004, r - t)));
   const geo = new THREE.ExtrudeGeometry(s, {depth:h, bevelEnabled:false, curveSegments:10}); geo.rotateX(-Math.PI/2);
@@ -309,7 +309,7 @@ function shell(w, d, h, t, r, m, x = 0, y = 0, z = 0){
 }
 const darker = (hex, k = .8) => '#' + new THREE.Color(hex).multiplyScalar(k).getHexString();
 const lighter = (hex, k = .2) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), k).getHexString();
-// 四條收分腿：inset 為距邊距離，r 為腿底半徑（頂部略粗）
+// Four tapered legs: inset from edge, r is bottom radius (slightly thicker at top)
 const legs = (g, w, d, h, m, inset = .05, r = .02) => [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a, b]) => g.add(rod([a*(w/2-inset), 0, b*(d/2-inset)], [a*(w/2-inset), h, b*(d/2-inset)], r*.7, m, r)));
 const metal = () => mat('#cfd2d4', {metalness:.9, roughness:.25});
 const chrome = () => mat('#eef0f2', {metalness:1, roughness:.08});
@@ -322,7 +322,7 @@ const woodM = c => mat(c, {roughness:.55});
 const screenMat = (glow = '#1a2636') => mat('#0b0e13', {roughness:.1, metalness:.3, emissive:glow, emissiveIntensity:.35});
 const glowMat = (c = '#fff4dc', e = '#ffdca0', k = .5) => mat(c, {emissive:e, emissiveIntensity:k, roughness:.9, side:THREE.DoubleSide});
 
-// 拉手：y 為拉手中心，z 為門板正面
+// Handle: y is handle center, z is door front
 function pull(g, len, vert, x, y, z){
   const m = hwMat(), o = new THREE.Group();
   o.add(vert ? box(.01, len, .01, m, 0, -len/2, .028) : box(len, .01, .01, m, 0, -.005, .028));
@@ -330,11 +330,11 @@ function pull(g, len, vert, x, y, z){
   o.position.set(x, y, z); g.add(o);
 }
 function knob(g, x, y, z){ const k = cyl(.011, .014, .02, hwMat(), x, y - .01, z + .01, 16); k.rotation.x = Math.PI/2; g.add(k, blob(.014, .014, .008, hwMat(), x, y, z + .022, 12)); }
-// 櫃門 / 抽屜面板：x0..x0+w、y0..y0+h 區域內 nx 列 × ny 行，正面朝 +z（z = 櫃體正面）
-// hd：'bar' 金屬拉手 | 'knob' 圓鈕 | 'edge' 頂部隱形拉槽 | 'none'；hy：門拉手中心高度（null = 面板中部）
+// Cabinet / drawer panels: nx columns × ny rows in x0..x0+w, y0..y0+h, front toward +z
+// hd: 'bar' metal pull | 'knob' round knob | 'edge' top finger groove | 'none'; hy: handle center height (null = panel middle)
 function fronts(g, x0, y0, w, h, z, nx, ny, m, hd = 'bar', hy = null){
   const gap = .005, pw = w/nx, ph = h/ny, fz = z + .018;
-  g.add(box(w, h, .002, '#2a2724', x0 + w/2, y0, z + .001));                     // 縫隙裡透出的暗色
+  g.add(box(w, h, .002, '#2a2724', x0 + w/2, y0, z + .001));                     // dark color showing through the gap
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++){
     const cx = x0 + pw*(i + .5), yb = y0 + ph*j, drawer = ph < .4 && pw >= ph;
     g.add(rbox(pw - gap, ph - gap, .018, m, cx, yb + gap/2, z + .009, .003));
@@ -367,7 +367,7 @@ function tableLamp(g, x, y, z, s = 1){
 }
 const plate = (g, r, x, y, z) => g.add(lathe([[0, 0], [r*.6, 0], [r*.72, .008], [r, .02]], ceramic({side:THREE.DoubleSide}), x, y, z, 32));
 
-// 多肉盆栽 (簡約陶盆 + 厚肉葉片)
+// Succulent (simple clay pot + fleshy leaves)
 function plantPot(g, x, y, z, s = 1){
   const potM = mat('#d8bea2', {roughness:.6}), leafM = mat('#76937f', {roughness:.5, side:THREE.DoubleSide}), leafM2 = mat('#5c8766', {roughness:.5, side:THREE.DoubleSide});
   g.add(lathe([[0,0],[.045*s,0],[.055*s,.06*s],[.05*s,.06*s],[0,.05*s]], potM, x, y, z, 20));
@@ -381,7 +381,7 @@ function plantPot(g, x, y, z, s = 1){
   g.add(blob(.015*s, .015*s, .015*s, leafM2, x, y + .075*s, z, 10));
 }
 
-// 掀開筆記型電腦 (質感鋁合金 + 螢幕發光 + 鍵盤區)
+// Open laptop (aluminum, glowing screen, keyboard)
 function laptop3d(g, x, y, z, ry = 0){
   const sub = new THREE.Group();
   sub.position.set(x, y, z);
@@ -399,7 +399,7 @@ function laptop3d(g, x, y, z, ry = 0){
   g.add(sub);
 }
 
-// 陶瓷馬克杯 (含把手與熱咖啡表面)
+// Ceramic mug (handle and hot coffee surface)
 function mug3d(g, x, y, z, c = '#ffffff'){
   const cm = ceramic({roughness:.2});
   g.add(lathe([[0,0],[.035,0],[.036,.07],[.032,.07],[.03,.01],[0,.01]], cm, x, y, z, 20));
@@ -407,7 +407,7 @@ function mug3d(g, x, y, z, c = '#ffffff'){
   g.add(tube([[x + .035, y + .05, z], [x + .052, y + .035, z], [x + .035, y + .02, z]], .005, cm, 12));
 }
 
-// 精裝書本
+// Hardcover book
 function book3d(g, x, y, z, w = .18, d = .24, h = .025, c = '#76937f', ry = 0){
   const sub = new THREE.Group();
   sub.position.set(x, y, z);
@@ -417,7 +417,7 @@ function book3d(g, x, y, z, w = .18, d = .24, h = .025, c = '#76937f', ry = 0){
   g.add(sub);
 }
 
-/* ======================= 家具模型（局部座標：背面朝 -z） ======================= */
+/* ======================= Furniture models (local coords: back toward -z) ======================= */
 // Match the cushion seat surface to the associated bay-window sill.
 // Window projections have an 850 mm sill; ordinary bay windows have a 480 mm sill.
 // Leave unrelated/remote cushions at their original 450 mm reference height.
@@ -507,13 +507,13 @@ function buildFurniture(f){
       const fab = fabric(col), dk = fabric(darker(col, .9));
       const a = Math.min(.16, w * .18), bd = Math.min(.2, d * .24), lh = .14, sd = d - bd - .02, cw = w - 2*a;
       legs(g, w, d, lh, woodM(frCol), .07, .018);
-      // 底座圓角底框 + 靠背主體
+      // rounded base frame + back body
       g.add(rbox(w, .16, d, dk, 0, lh, 0, .035), rbox(w, .73, bd, dk, 0, lh, bz + bd/2, .06));
-      // 左右兩側飽滿扶手
+      // full left and right arms
       [-1, 1].forEach(s => g.add(rbox(a, .5, d - .02, dk, s*(w/2 - a/2), lh, .01, .065)));
-      // 中央厚實座墊與微傾靠墊
+      // thick center seat and slightly tilted back cushion
       g.add(rbox(cw - .015, .15, sd, fab, 0, lh + .16, bz + bd + sd/2, .055), rot(rbox(cw - .03, .44, .16, fab, 0, lh + .3, bz + bd + .08, .07), -.16));
-      // 傾斜點綴的跳色抱枕 (鼠尾草綠椅配陶粉抱枕，米白椅配鼠尾草綠抱枕)
+      // tilted accent pillow (sage chair with clay pillow, ivory chair with sage pillow)
       const pillowCol = isHand ? '#be654d' : ((col === '#76937f' || col === '#5c8766') ? '#b87462' : '#76937f');
       g.add(rot(rbox(.36, .34, .11, fabric(pillowCol), -w*.08, lh + .33, bz + bd + .16, .05), -.22, .2));
       break;
@@ -1042,13 +1042,13 @@ function buildFurniture(f){
     default: g.add(box(w, .8, d, c));
   }
   g.position.set(wx(f.cx), bayCushionHeightOffset(f), wz(f.cy));
-  g.rotation.y = -f.rot * Math.PI/180;       // 平面順時針旋轉 → 繞 Y 軸負向
+  g.rotation.y = -f.rot * Math.PI/180;       // plan clockwise rotation maps to negative Y
   g.userData.fid = f.id;
   attachHandDrawnEdges(g);
   return g;
 }
 
-/* ======================= 建築 ======================= */
+/* ======================= Architecture ======================= */
 function attachHandDrawnEdges(group){
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   if (!isHand || !hdEdgeMat) return;
@@ -1092,7 +1092,7 @@ function wallBox([x0, y0, x1, y1], yb, yt, m){
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const o = new THREE.Mesh(new THREE.BoxGeometry(M(x1-x0), yt-yb, M(y1-y0)), m || [wallMat, wallMat, capMat, wallMat, wallMat, wallMat]);
   o.position.set(wx((x0+x1)/2), (yb+yt)/2, wz((y0+y1)/2)); o.castShadow = o.receiveShadow = true; o.userData.hasEdges = true; archUp.add(o);
-  // 漫遊與手繪線稿：牆體稜線 + 踢腳線（手繪風格下在 3D 鳥瞰視角常駐顯示墨線）
+  // Walk and sketch: wall edges + baseboards (sketch style keeps ink lines in 3D bird's-eye view)
   const ln = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry), isHand ? hdEdgeMat : edgeMat);
   ln.position.copy(o.position);
   ln.userData.walkOnly = !isHand;
@@ -1116,7 +1116,7 @@ function buildArch(){
     const fl = new THREE.Mesh(geo, bay ? [m, mat('#e9e4da')] : m);
     fl.receiveShadow = true; fl.userData.room = r.id;
     if (bay){ fl.castShadow = true; archUp.add(fl); } else archFloor.add(fl);
-    // 天花：法線朝下，只在室內仰視時可見
+    // Ceiling: normals face down, visible only when looking up indoors
     const cg = new THREE.ShapeGeometry(shapeOf(r.poly, true)); cg.rotateX(Math.PI/2);
     const ceil = new THREE.Mesh(cg, mat('#fbfaf7', {roughness:1})); ceil.position.y = H; ceil.visible = top >= H; archUp.add(ceil);
     if (r.at){
@@ -1126,11 +1126,11 @@ function buildArch(){
     }
   });
   [...DOORS, ...SLIDES].forEach(d => { const [x0, y0, x1, y1] = d.rect; const s = box(M(x1-x0), .012, M(y1-y0), mat('#d8d0c0', {roughness:.3}), wx((x0+x1)/2), 0, wz((y0+y1)/2)); s.castShadow = false; archFloor.add(s); });
-  // 使用者窗戶會實際切開相鄰牆段，並在開口中建立玻璃及窗框。
+  // User windows actually cut adjacent wall segments and build glass and frames in the opening.
   const userWindows = state.furniture.filter(f => f.type.startsWith('window'));
   const userDoors = state.furniture.filter(f => f.type.startsWith('door'));
-  // 凸窗不是貼在牆上的玻璃：先在牆面切開洞口，再將「兩側實牆 + 窗台 + 頂板 + 外側窗框」整體推向室外。
-  // 以房間多邊形檢查內外側，避免不同方位外牆的凸窗都往同一方向伸出。
+  // A bay window is not glass stuck on a wall: cut the opening, then push side walls + sill + top + outer frame outward.
+  // Use room polygons to test inside/outside so bay windows on different walls do not all project the same way.
   const insideRoom = (px, py) => ROOMS.some(room => {
     const polygon = room.poly;
     if (!polygon || polygon.length < 3) return false;
@@ -1148,12 +1148,12 @@ function buildArch(){
     const sill = isProject ? .85 : .48, head = 2.35;
     const wallThickness = wall ? M(horiz ? Math.abs(wall[3]-wall[1]) : Math.abs(wall[2]-wall[0])) : .18;
     const wallHalf = Math.max(.06, wallThickness / 2);
-    // 垂直牆 local +Z = -X；水平牆 local +Z = +Y（平面座標）。
+    // Vertical wall local +Z = -X; horizontal wall local +Z = +Y (plan coordinates).
     const normalX = horiz ? 0 : -1, normalY = horiz ? 1 : 0;
     const probe = Math.max(300, (wallThickness * 1000) / 2 + 200);
     const insidePlus = insideRoom(f.cx + normalX * probe, f.cy + normalY * probe);
     const insideMinus = insideRoom(f.cx - normalX * probe, f.cy - normalY * probe);
-    // 僅一側是室內時，朝另一側突出。兩側同為室內／室外時可透過 180° 旋轉翻轉。
+    // If only one side is interior, project to the other side. If both sides match, a 180° rotation can flip it.
     const manualFlip = ((Math.round((f.rot || 0) / 180) % 2) + 2) % 2 === 1;
     const outward = insidePlus !== insideMinus ? (insidePlus ? -1 : 1) : (manualFlip ? -1 : 1);
     const group = new THREE.Group();
@@ -1172,30 +1172,30 @@ function buildArch(){
     const outerZ = wallHalf + projection;
     const returnDepth = projection + wallHalf;
     const returnMid = (outerZ - wallHalf) / 2 + wallHalf;
-    const cheek = .13; // 兩側向室外延伸的實體牆（不再是整面側玻璃）
+    const cheek = .13; // solid side walls extending outdoors (no longer full-height side glass)
     const innerWidth = Math.max(.3, width - cheek * 2);
-    // 下段外凸實牆：延伸到地面，外觀看起來是建築外牆真正向外折出。
+    // Lower projecting solid wall: extends to the floor so the facade looks folded outward.
     if (isProject) {
       put(width, sill, .13, 0, sill/2, outerZ - .065, wallFinish);
       put(width, .13, returnDepth, 0, .065, returnMid, wallFinish);
     }
-    // 左右實體側牆與上方檐口連接原有外牆；內部開口不會被玻璃堵住。
+    // Left/right solid cheeks and the upper cornice join the original wall; the inner opening is not blocked by glass.
     [-1, 1].forEach(side => {
-      // 外推牆從地面延續至目前顯示的牆頂，不在窗戶上緣中斷。
+      // The pushed wall continues from the floor to the current wall top and does not stop at the window head.
       const sideHeight = isProject ? top : Math.min(head, top);
       put(cheek, sideHeight, returnDepth, side*(width/2 - cheek/2), sideHeight/2, returnMid, plaster);
     });
-    // 凸窗頂部必須保持開放：不建立跨越原牆與外推窗框的水平頂板。
-    // 外側過樑仍由下面的垂直牆段建立，兩側牆也維持至牆頂。
+    // The bay top must stay open: do not build a horizontal slab from the original wall to the outer frame.
+    // The outer lintel is still built from the vertical wall below, and side walls continue to the wall top.
     if (isProject && top > head) {
-      // 原牆窗洞上方的過樑也往外推：外側實牆與兩側牆齊平，
-      // 在室內保留通往窗龕的開口，不在舊牆中心再畫一片牆。
+      // The lintel above the original opening is also pushed out so the outer wall is flush with the cheeks,
+      // leaving an indoor opening into the bay and not drawing another wall on the old centerline.
       const lintelHeight = top - head;
       put(width, lintelHeight, cheek, 0, head + lintelHeight/2, outerZ - cheek/2, wallFinish);
-      // 不建立窗龕頂部水平封板，從上方可直接看見凸窗內部。
+      // Do not cap the bay from above, so the interior stays visible from the top.
     }
     put(width + .08, .085, returnDepth + .08, 0, sill - .042, returnMid, sillMat);
-    // 窗面安裝於推出去的最外側，而不是原牆面。
+    // The window face sits on the outermost pushed plane, not the original wall.
     put(innerWidth, head - sill - .12, .028, 0, (head+sill)/2, outerZ - .015, glassMat);
     const paneHeight = head - sill;
     const frameDepth = .06;
@@ -1205,7 +1205,7 @@ function buildArch(){
     [sill, head, sill + paneHeight*.52].forEach(y => {
       put(innerWidth + .05, .045, frameDepth, 0, y, outerZ, frameMat);
     });
-    // 斷面收邊：舊外牆的洞口到凸窗之間保留可看到的窗龕。
+    // Section finish: keep a visible bay reveal between the old wall opening and the bay window.
     put(innerWidth, .06, returnDepth, 0, sill, returnMid, sillMat);
     group.userData.fid = f.id;
     archUp.add(group);
@@ -1229,8 +1229,8 @@ function buildArch(){
     }
     [sill, head].forEach(y => { const frame = new THREE.Mesh(new THREE.BoxGeometry(horiz ? L : .045, .045, horiz ? .045 : L), frameMat); frame.position.set(cx,y,cz); archUp.add(frame); });
   };
-  // 共用的鉸鏈式開門模型：依 2D 符號讓門片相對門洞開啟 90°。
-  // 可掛在世界座標，亦可掛在已旋轉的斜牆群組中。
+  // Shared hinged door model: open the leaf 90° relative to the opening to match the 2D symbol.
+  // Can attach in world space or inside a rotated angled-wall group.
   const addSwingDoor = (f, parent, cx, cz, localAngle = 0, width = M(f.w)) => {
     const entry = f.type === 'doorentry';
     const frameMaterial = mat(entry ? '#514239' : '#947357');
@@ -1242,7 +1242,7 @@ function buildArch(){
     parent.add(base);
     const hinge = new THREE.Group();
     hinge.position.x = -width / 2;
-    // THREE.js 的 +Y 旋轉將門片由本地 +X 方向轉往 -Z，與 2D 的向上開門符號一致。
+    // THREE.js +Y rotation turns the leaf from local +X toward -Z, matching the 2D upward swing symbol.
     hinge.rotation.y = Math.PI / 2;
     base.add(hinge);
     const panel = new THREE.Mesh(new THREE.BoxGeometry(width, h, leafThickness), woodM(f.color || (entry ? '#755942' : '#b78b63')));
@@ -1254,7 +1254,7 @@ function buildArch(){
     handle.position.set(Math.max(.08, width - .13), Math.min(1.02, h - .08), leafThickness / 2 + .03);
     handle.userData.fid = f.id;
     hinge.add(handle);
-    // 門框門楣沿原牆中心線，不跟著門扇旋轉。
+    // Door frame and lintel follow the original wall centerline and do not rotate with the leaf.
     const lintel = new THREE.Mesh(new THREE.BoxGeometry(width, .06, .085), frameMaterial);
     lintel.position.y = Math.min(2.1, top);
     base.add(lintel);
@@ -1273,8 +1273,8 @@ function buildArch(){
     knob.position.set(cx + (horiz ? L/2 - .13 : 0), 1.02, cz + (horiz ? thick/2 + .035 : L/2 - .13)); archUp.add(knob);
     if (['doorslide','doorglass','doorfold'].includes(f.type)) { const line = new THREE.Mesh(new THREE.BoxGeometry(horiz ? L : .03, .05, horiz ? .03 : L), frameMat); line.position.set(cx,2.1,cz); archUp.add(line); }
   };
-  // 新牆體與舊牆使用同一個定位資料。斜牆門窗沿中心線切開牆面，
-  // 空白部分依窗台／過樑高度保留實體牆，避免 3D 被完整牆擋住。
+  // New and legacy walls share the same placement data. Angled-wall openings cut along the centerline,
+  // and leftover solids follow sill / lintel height so 3D is not blocked by a full wall.
   const placementLines=wallCentreLines(WALLS,ANGLED_WALLS,state.demolished);
   ANGLED_WALLS.forEach(w=>{
     const a=w.start,b=w.end,L=Math.hypot(b.x-a.x,b.y-a.y),height=Math.min(top,(w.height||2800)/1000);
@@ -1306,7 +1306,7 @@ function buildArch(){
       const mid=M((start+end)/2), width=M(end-start);
       if(isDoor){
         if (f.type === 'dooropen' || f.type === 'doorentry') {
-          // 斜牆群組已依牆角旋轉，門片直接使用牆面本地座標。
+          // The angled-wall group is already rotated, so the leaf uses local wall coordinates.
           addSwingDoor(f, group, mid, 0, 0, width);
         } else {
           const frame=new THREE.Mesh(new THREE.BoxGeometry(width,.055,.08),frameMat);
@@ -1347,22 +1347,22 @@ function buildArch(){
       if (a > cursor) wallBox(horiz ? [cursor,w[1],a,w[3]] : [w[0],cursor,w[2],a], 0, top);
       const isDoor = f.type.startsWith('door'), sill = isDoor ? 0 : (f.type === 'windowbay' ? .48 : f.type === 'windowproject' ? .85 : f.type === 'windowwide' ? .05 : .85), head = isDoor ? 2.1 : 2.35;
       wallBox(horiz ? [a,w[1],b,w[3]] : [w[0],a,w[2],b], 0, Math.min(sill,top));
-      // 突出牆體窗戶的上方牆段已在凸窗最外側建立，不能留在原牆面。
+      // The wall above a projecting window is built at the bay outer face and must not stay on the original wall.
       if (top > head && f.type !== 'windowproject') wallBox(horiz ? [a,w[1],b,w[3]] : [w[0],a,w[2],b], head, top);
       isDoor ? addUserDoor(f,horiz) : addUserWindow(f,horiz,w); cursor = Math.max(cursor,b);
     });
     if (cursor < axis1) wallBox(horiz ? [cursor,w[1],axis1,w[3]] : [w[0],cursor,w[2],axis1], 0, top);
   });
-  // JSON 原有的窗戶原本處在牆段之間的開口中，未必與任何 WALLS
-  // 重疊。將它們轉為家具後，仍要建立獨立玻璃與窗框，以供 3D 顯示。
+  // JSON windows originally sat in openings between wall segments and may not overlap any WALLS
+  // entry. After converting them to furniture, still build independent glass and frames for 3D.
   userWindows.filter(f => !['windowbay','windowproject'].includes(f.type) &&
     !placedStandardWindows.has(f.id))
     .forEach(f => addUserWindow(f, Math.abs(((f.rot || 0) % 180) + 180) % 180 !== 90));
-  // 未嵌入現有牆體的飄窗也必須可見（例如從家具庫直接拖到空地）。
+  // Bay windows not embedded in a wall must still be visible (for example dragged onto empty space).
   userWindows.filter(f => (f.type === 'windowbay' || f.type === 'windowproject') && !placedBayWindows.has(f.id))
     .forEach(f => addBayWindow(f, Math.abs((f.rot || 0) % 180) !== 90));
-  // 門洞及推拉門上方的過樑，僅依目前房型資料產生。
-  // 禁止使用固定的三房格局座標，否則空白房型會在建築物外出現漂浮牆。
+  // Lintels above door and sliding openings are generated only from the current layout data.
+  // Do not use fixed 3-bedroom coordinates, or a blank layout will show floating walls outside the building.
   [...DOORS.map(d => [d.rect, 2.1]), ...SLIDES.map(s => [s.rect, s.v ? 2.4 : 2.1])]
     .forEach(([r, h]) => { if (top > h) wallBox(r, h, top); });
   WINS.forEach((r, i) => {
@@ -1419,7 +1419,7 @@ function buildFurn(){
         model.traverse(o=>{if(o.isMesh)o.userData.fid=f.id;});
       }).catch(e=>{
         if(holder.parent!==sourceGroup)return;
-        console.warn('GLB 載入失敗',f.name,e);
+        console.warn('GLB load failed',f.name,e);
         // Visible fallback rather than a silently missing object; stays selectable.
         const w=Math.max(.2,M(f.w)), d=Math.max(.2,M(f.d));
         const missing=new THREE.Mesh(
@@ -1433,7 +1433,7 @@ function buildFurn(){
       });
     }else furnG.add(buildFurniture(f));
   });
-  // 窗戶的外觀由建築群組生成；此透明熱區只負責 3D 射線選取。
+  // Window appearance is generated by the architecture group; this transparent hit area is only for 3D picking.
   state.furniture.filter(f => f.type.startsWith('window') || f.type.startsWith('door')).forEach(f => {
     const g = new THREE.Group(), hit = new THREE.Mesh(
       new THREE.BoxGeometry(M(f.w), 2.45, Math.max(M(f.d) * 3, .12)),
@@ -1454,7 +1454,7 @@ function buildLabels(){
   });
 }
 
-// 只重建變化的部分
+// Rebuild only the changed parts
 function sync(force){
   if (!inited || (!active && !force)) return;
   const a = JSON.stringify([state.rooms, state.demolished, state.archVersion, state.furniture.filter(f => f.type.startsWith('window') || f.type.startsWith('door')), opt.cut]), f = JSON.stringify(state.furniture), l = JSON.stringify([state.rooms, opt.cut]);
@@ -1463,7 +1463,7 @@ function sync(force){
   if (force || l !== sigLabels){ sigLabels = l; buildLabels(); }
 }
 
-// CSS2DRenderer 只看標籤自身的 visible，不繼承父級，所以逐個設置
+// CSS2DRenderer only reads each label's own visible flag, not the parent, so set them one by one
 function showLabels(v){ labelG.visible = v; labelG.children.forEach(o => o.visible = v); }
 function applyGrow(){
   if (!inited) return;
@@ -1512,7 +1512,7 @@ function updateShadowBounds(){
   sun.target.position.set(cx, 0, cz);
 }
 
-/* ======================= 日照 / 夜景 ======================= */
+/* ======================= Sunlight / night ======================= */
 function applyLight(){
   const t = (opt.hour - 6) / 12, az = Math.PI * (.15 + t*.7), el = Math.sin(Math.PI*t) * 1.05 + .15, warm = 1 - Math.sin(Math.PI*t);
   sun.position.set(Math.cos(az)*18, Math.sin(el)*20 + 3, -Math.sin(az)*10 + 8);
@@ -1536,11 +1536,11 @@ function applyLight(){
   $('#sunT').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
 }
 
-/* ======================= 相機位姿 / 動畫 ======================= */
+/* ======================= Camera pose / animation ======================= */
 const ease = t => t < .5 ? 4*t*t*t : 1 - (-2*t + 2)**3/2;
 const clamp01 = t => Math.max(0, Math.min(1, t));
 const pose = (t, p) => ({t, p});
-// 與當前 2D 視口完全重合的正俯視位姿：透視相機在該高度下，地面可視高度 = 2D 視口高度
+// Top-view pose that matches the current 2D viewport: at this height the perspective camera ground height equals the 2D viewport height
 function planPose(){
   const cx = view.x0 + SW()/2/view.s, cy = view.y0 + SH()/2/view.s, visH = SH()/view.s/1000;
   const dist = visH / 2 / Math.tan(FOV/2*Math.PI/180), t = new THREE.Vector3(wx(cx), 0, wz(cy));
@@ -1553,7 +1553,7 @@ function isoFrom(P){
 const isoWhole = () => pose(new THREE.Vector3(0, 0, 0), new THREE.Vector3(5.5, 15.5, 10));
 const topWhole = () => pose(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 19, 1e-4));
 const curPose = () => pose(orbit.target.clone(), camera.position.clone());
-// 以目標點為中心做球座標插值：鏡頭沿弧線傾斜環繞，而不是直線穿越
+// Spherical interpolation around the target: the camera tilts along an arc instead of cutting through
 function camTween(A, B, e){
   const t = A.t.clone().lerp(B.t, e);
   const sa = new THREE.Spherical().setFromVector3(A.p.clone().sub(A.t)), sb = new THREE.Spherical().setFromVector3(B.p.clone().sub(B.t));
@@ -1574,7 +1574,7 @@ function flyToRoom(id){
   flyTo(pose(t, new THREE.Vector3(t.x + dir.x*dist*.7, dist*1.05, t.z + dir.z*dist*.7)));
 }
 
-/* ======================= 進入 / 退出 3D ======================= */
+/* ======================= Enter / exit 3D ======================= */
 async function enter(){
   init(); active = true;
   renderer.setSize(SW(), SH()); labelRenderer.setSize(SW(), SH()); camera.aspect = SW()/SH(); camera.updateProjectionMatrix();
@@ -1585,7 +1585,7 @@ async function enter(){
   grow = 0; furnGrow = 0; applyGrow(); setPose(A);
   stage.classList.add('animating');
   startLoop(); renderer.render(scene, camera);
-  stage.classList.add('is3d');                       // 交叉淡入：此刻 3D 畫面與 2D 平面完全重合
+  stage.classList.add('is3d');                       // crossfade: the 3D view now matches the 2D plan
   await wait(420);
   await animate(1700, t => {
     camTween(A, B, ease(clamp01(t/.85)));
@@ -1607,21 +1607,21 @@ async function exit(){
     grow = 1 - ease(clamp01((t - .2)/.6));
     applyGrow();
   });
-  stage.classList.remove('is3d');                    // 此刻 3D 已壓平為正俯視，與 2D 重合後淡出
+  stage.classList.remove('is3d');                    // 3D is now flattened to top view and fades after matching 2D
   await wait(450);
   transform?.detach();active = false; cancelAnimationFrame(raf); raf = 0; lastRender=0;
   stage.classList.remove('animating');
   grow = furnGrow = 1; applyGrow();
 }
 
-/* ======================= 選取 / 拾取 ======================= */
+/* ======================= Select / pick ======================= */
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 function pick(e){
   if (!e) ptr.set(0, 0);
   else { const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left)/r.width*2 - 1, -(e.clientY - r.top)/r.height*2 + 1); }
   ray.setFromCamera(ptr, camera);
   const hits = ray.intersectObjects([...(opt.furn ? [furnG] : []), archUp, archFloor], true);
-  // 先找可編輯元件；窗框／玻璃雖可能比透明選取熱區更靠近相機，仍應能選到窗戶。
+  // Prefer editable parts; frames/glass may be closer than the transparent hit area, but the window should still be selectable.
   for (const h of hits){
     let o = h.object;
     while (o && !o.userData.fid && o !== scene) o = o.parent;
@@ -1629,18 +1629,18 @@ function pick(e){
   }
   for (const h of hits){ if (h.object.userData.initialWindow !== undefined) return {initialWindow:h.object.userData.initialWindow}; }
   for (const h of hits){ if (h.object.userData.initialDoor !== undefined) return {initialDoor:h.object.userData.initialDoor, door:h.object.userData.door, dist:h.distance}; }
-  // 房間地板屬於可選取項目，優先於前景牆體，確保玄關等小空間可點選。
+  // Room floors are selectable and take priority over foreground walls so small spaces like the foyer can be clicked.
   for (const h of hits){ if (h.object.userData.room) return {room:h.object.userData.room}; }
   for (const h of hits){
     let o = h.object;
     if (o.material === glassMat) continue;
     if (o.userData.door) return {door:o.userData.door, dist:h.distance};
     if (o.userData.room) return {room:o.userData.room};
-    return null;                                     // 被牆體擋住
+    return null;                                     // blocked by a wall
   }
   return null;
 }
-// 屏幕點 → 地面（y = 0）上的房型座標 mm；s = 該處每 mm 對應的屏幕像素，用於拖放時的幽靈圖大小
+// screen point → plan mm on the ground (y = 0); s = screen pixels per mm, used for drag ghost size
 const ground0 = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function groundAt(x, y){
   if (!active || anim) return null;
@@ -1648,7 +1648,7 @@ function groundAt(x, y){
   ptr.set((x - r.left)/r.width*2 - 1, -(y - r.top)/r.height*2 + 1);
   ray.setFromCamera(ptr, camera);
   if (!ray.ray.intersectPlane(ground0, hit) || hit.distanceTo(camera.position) > 60) return null;
-  // 視線先碰到牆體（或飄窗台）時，落點取碰到的位置，而不是穿過牆落到看不見的牆後
+  // If the ray hits a wall or bay sill first, use that hit instead of passing through to the hidden far side
   const wall = ray.intersectObjects([archUp, archFloor], true).find(h => h.object.material !== glassMat && h.object.visible);
   if (wall && wall.distance < hit.distanceTo(camera.position) - .01) hit.set(wall.point.x, 0, wall.point.z);
   const px = v => new THREE.Vector2(v.x*r.width/2, v.y*r.height/2), a = px(hit.clone().project(camera));
@@ -1673,12 +1673,12 @@ function updateSel(){
   }
 }
 
-/* ======================= 漫遊 ======================= */
-// 觸屏漫遊：左下虛擬搖桿移動，在畫面上拖曳轉向（iPad 不支持滑鼠指針鎖定）
-const HINT_ORBIT = () => COARSE ? tr('單指旋轉 · 雙指縮放 / 平移 · 點選家具後可拖曳擺放 · 點擊門片開關', '1 finger orbits · 2 fingers zoom / pan · select furniture to drag it · tap doors to open')
-  : tr('滑鼠左鍵旋轉 · 滑鼠右鍵平移 · 滾輪縮放 · 選取家具後拖曳可擺放 · 點擊門片開關', 'Left-drag orbits · right-drag pans · scroll zooms · select furniture to drag it · click doors to open');
-const HINT_TOUCHWALK = () => tr('左下搖桿移動 · 拖曳畫面轉向 · 點擊門片開關', 'Joystick moves · drag to look · tap doors to open');
-const HINT_WALK = () => tr('WASD 移動 · 滑鼠轉向 · Shift 快走 · E 開關門 · Esc 暫停', 'WASD moves · mouse looks · Shift runs · E opens doors · Esc pauses');
+/* ======================= Walk ======================= */
+// Touch walk: lower-left joystick moves, drag on the canvas to look (iPad has no pointer lock)
+const HINT_ORBIT = () => COARSE ? '1 finger orbits · 2 fingers zoom / pan · select furniture to drag it · tap doors to open'
+  : 'Left-drag orbits · right-drag pans · scroll zooms · select furniture to drag it · click doors to open';
+const HINT_TOUCHWALK = () => 'Joystick moves · drag to look · tap doors to open';
+const HINT_WALK = () => 'WASD moves · mouse looks · Shift runs · E opens doors · Esc pauses';
 function syncHint3d(){ $('#hint3d').textContent = opt.mode === 'orbit' ? HINT_ORBIT() : touchWalk ? HINT_TOUCHWALK() : HINT_WALK(); }
 let touchWalk = false;
 const joy = {x:0, y:0, id:null}, eul = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -1716,7 +1716,7 @@ function setMode(m){
     select(null);
     if (opt.cut < H){ opt.cut = H; syncCutBtns(); sync(); }
     orbit.enabled = false; fly = null;
-    camera.position.set(wx(4200), 1.6, wz(8755)); camera.lookAt(wx(7000), 1.5, wz(8755));   // 入口門外
+    camera.position.set(wx(4200), 1.6, wz(8755)); camera.lookAt(wx(7000), 1.5, wz(8755));   // outside the entry door
     $('#walkOverlay').style.display = 'flex';
     syncHint3d();
   } else {
@@ -1758,7 +1758,7 @@ function stepWalk(dt){
   if (keys.KeyW || keys.ArrowUp) mv.add(fwd); if (keys.KeyS || keys.ArrowDown) mv.sub(fwd);
   if (keys.KeyD || keys.ArrowRight) mv.add(right); if (keys.KeyA || keys.ArrowLeft) mv.sub(right);
   if (touchWalk){ mv.addScaledVector(fwd, -joy.y).addScaledVector(right, joy.x); }
-  const mag = Math.min(1, mv.length());        // 搖桿推得越遠走得越快
+  const mag = Math.min(1, mv.length());        // the farther the stick is pushed, the faster the walk
   if (mag < .05) return;
   mv.normalize().multiplyScalar(sp * mag);
   const p = camera.position;
@@ -1772,22 +1772,22 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys[e.code] = false);
 
-/* ======================= 工具欄 ======================= */
+/* ======================= Toolbar ======================= */
 function syncModeBtns(){ document.querySelectorAll('#modes3d .btn').forEach(b => b.classList.toggle('on', b.dataset.mode === opt.mode)); }
 function syncCutBtns(){ document.querySelectorAll('[data-cut]').forEach(b => b.classList.toggle('on', +b.dataset.cut === opt.cut)); }
 function syncWalkTexts(){
   const t = COARSE
-    ? [tr('點擊開始，從入口門進入', 'Tap to start at the front door'), tr('左下搖桿移動 · 在畫面上拖曳轉向', 'Joystick moves · drag on screen to look'),
-       tr('點擊門片開關 · 點「退出漫遊」回到鳥瞰', 'Tap doors to open · "Exit walk" returns to orbit')]
-    : [tr('點擊開始，從入口門進入', 'Click to start at the front door'),
-       tr('<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 移動 · 滑鼠轉向 · <kbd>Shift</kbd> 快走', '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · mouse looks · <kbd>Shift</kbd> runs'),
-       tr('<kbd>E</kbd> 開關正前方的門 · <kbd>Esc</kbd> 暫停', '<kbd>E</kbd> opens the door ahead · <kbd>Esc</kbd> pauses')];
+    ? ['Tap to start at the front door', 'Joystick moves · drag on screen to look',
+       'Tap doors to open · "Exit walk" returns to orbit']
+    : ['Click to start at the front door',
+       '<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move · mouse looks · <kbd>Shift</kbd> runs',
+       '<kbd>E</kbd> opens the door ahead · <kbd>Esc</kbd> pauses'];
   t.forEach((h, i) => $('#wo' + (i + 1)).innerHTML = h);
   syncHint3d();
 }
 function bindUI(){
   document.querySelectorAll('#modes3d .btn').forEach(b => b.onclick = () => setMode(b.dataset.mode));
-  // 觸屏設備用搖桿漫遊；桌面端鎖定滑鼠，鎖定失敗時也退回到搖桿
+  // Touch devices walk with the joystick; desktop locks the mouse and falls back to the joystick if lock fails
   $('#walkOverlay').onclick = () => COARSE ? startTouchWalk() : walkCtl.lock();
   document.addEventListener('pointerlockerror', () => { if (active && opt.mode === 'walk') startTouchWalk(); });
   $('#walkExit').onclick = () => setMode('orbit');
@@ -1805,7 +1805,7 @@ function bindUI(){
   $('#sun').oninput = e => { opt.hour = +e.target.value; applyLight(); };
 }
 
-/* ======================= 主循環 ======================= */
+/* ======================= Main loop ======================= */
 const clock = new THREE.Clock();
 function startLoop(){ if (!raf){ clock.getDelta(); raf = requestAnimationFrame(loop); } }
 let lastRender=0;
@@ -1828,7 +1828,7 @@ function loop(timestamp=0){
   labelRenderer.render(scene, camera);
 }
 
-async function shot(){ if(!await authorizeExport('3D PNG'))return; const a = document.createElement('a'); a.download = tr('房型室內設計方案', 'floor-plan-design') + '-3D.png'; a.href = renderer.domElement.toDataURL('image/png'); a.click(); }
+async function shot(){ if(!await authorizeExport('3D PNG'))return; const a = document.createElement('a'); a.download = 'floor-plan-design' + '-3D.png'; a.href = renderer.domElement.toDataURL('image/png'); a.click(); }
 
 async function shotHD(){
   if(!await authorizeExport('3D PNG HD'))return;
@@ -1836,7 +1836,7 @@ async function shotHD(){
   renderer.setPixelRatio(Math.min(4, Math.max(2.5, (window.devicePixelRatio || 1) * 2)));
   renderer.render(scene, camera);
   const a = document.createElement('a');
-  a.download = tr('房型室內設計方案-4K高清', 'floor-plan-design-HD') + '.png';
+  a.download = 'floor-plan-design-HD' + '.png';
   a.href = renderer.domElement.toDataURL('image/png');
   a.click();
   renderer.setPixelRatio(curPR);
@@ -1913,7 +1913,7 @@ function relang(){ syncWalkTexts(); if (inited) buildLabels(); }
 
 registerScene({enter, exit, relang, sync:() => sync(), shot, shotHD, groundAt, flyToRoom:id => active && !anim && flyToRoom(id), walking:() => active && opt.mode === 'walk'});
 
-// 家具庫獨立預覽：沿用場景中的家具建模，不修改主場景或物件資料。
+// Standalone catalog preview: reuse scene furniture models without changing the main scene or object data.
 export function createFurniturePreviewModel(item) {
   if (!glassMat) glassMat = new THREE.MeshPhysicalMaterial({color:'#b9dce9',roughness:.08,transparent:true,opacity:.55,side:THREE.DoubleSide});
   if (!frameMat) frameMat = new THREE.MeshStandardMaterial({color:'#595e63',metalness:.55,roughness:.4});

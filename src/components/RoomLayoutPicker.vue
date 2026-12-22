@@ -1,6 +1,6 @@
 <template>
 <div class="grp layout-picker" :class="{'home-layout-picker': home}" aria-label="Room Layout">
-  <label :for="home ? 'homeLayoutType' : 'layoutType'">{{ $t(home ? '選擇房型' : '房數規劃') }}</label>
+  <label :for="home ? 'homeLayoutType' : 'layoutType'">{{ $t(home ? 'ui.choose.layout' : 'ui.room.layout') }}</label>
   <select :id="home ? 'homeLayoutType' : 'layoutType'" aria-label="Room Layout"
     :value="viewState.layoutType" @change="handleChange">
     <option v-for="option in options" :key="option.id" :value="option.id" :data-en="option.name">{{ $t(option.name) }}</option>

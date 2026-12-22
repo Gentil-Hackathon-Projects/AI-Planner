@@ -40,7 +40,7 @@
             <div class="fp-settings-card">
               <label class="fp-guide-switch">
                 <input type="checkbox" :checked="editorPreferences.ribbonShowLabels" @change="toggleRibbonLabels($event.target.checked)"/>
-                <span>{{ t('ui.ribbon.show.labels') }}（{{ localeState.locale.startsWith('zh') ? '圖＋文' : t('ui.ribbon.show.labels') }}）</span>
+                <span>{{ t('ui.ribbon.show.labels') }}</span>
               </label>
               <p class="fp-help-muted" style="margin:6px 0 0 4px;">{{ t('ui.ribbon.show.labels.description') }}</p>
             </div>
