@@ -7,12 +7,13 @@ const LOCALE_MAP = {
   th: 'th-TH', uk: 'uk-UA', pl: 'pl-PL', id: 'id-ID', el: 'el-GR',
 };
 
-const SILENCE_MS = 1400;
+const SILENCE_MS = 280;
 const PREROLL_MS = 450;
-const END_SILENCE_MS = 950;
-const MIN_SPEECH_MS = 250;
-const MIN_VOICED_MS = 180;
+const END_SILENCE_MS = 260;
+const MIN_SPEECH_MS = 220;
+const MIN_VOICED_MS = 160;
 const MAX_SPEECH_MS = 14000;
+const PARTIAL_MS = 400;
 const TARGET_RATE = 16000;
 const CALIBRATION_MS = 450;
 const START_RATIO = 2.2;
@@ -95,10 +96,10 @@ function concatFloat32(chunks) {
   return output;
 }
 
-export async function createRecorderSession({ onPartial, onUtterance, onLevel, onError, onEnd, onStart }) {
+export async function createRecorderSession({ onPartial, onPartialAudio, onUtterance, onLevel, onError, onEnd, onStart }) {
   if (!recorderSupported()) throw new Error('recorder-unsupported');
   const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
   });
   const audioContext = new AudioContext();
   if (!audioContext.audioWorklet) {
@@ -142,6 +143,7 @@ export async function createRecorderSession({ onPartial, onUtterance, onLevel, o
   let uttered = [];
   let pending = [];
   let pendingSamples = 0;
+  let lastPartialAt = 0;
 
   function stopTracks() {
     processor.port.onmessage = null;
@@ -185,6 +187,7 @@ export async function createRecorderSession({ onPartial, onUtterance, onLevel, o
     prerollSamples = 0;
     pending = [];
     pendingSamples = 0;
+    lastPartialAt = 0;
     onLevel?.(0);
   }
 
@@ -197,7 +200,6 @@ export async function createRecorderSession({ onPartial, onUtterance, onLevel, o
       onPartial?.('');
       return false;
     }
-    paused = true;
     const wav = encodeWav(downsample(pcm, audioContext.sampleRate, TARGET_RATE), TARGET_RATE);
     onUtterance?.(wav);
     onPartial?.('');
@@ -238,6 +240,11 @@ export async function createRecorderSession({ onPartial, onUtterance, onLevel, o
       voicedMs += frameMs;
     }
     const elapsed = now - speechStartedAt;
+    if (onPartialAudio && voicedMs >= MIN_VOICED_MS && now - lastPartialAt >= PARTIAL_MS) {
+      lastPartialAt = now;
+      const wav = encodeWav(downsample(concatFloat32(uttered), audioContext.sampleRate, TARGET_RATE), TARGET_RATE);
+      onPartialAudio(wav);
+    }
     if ((now - lastVoiceAt > END_SILENCE_MS && elapsed > MIN_SPEECH_MS) || elapsed > MAX_SPEECH_MS) {
       finishUtterance(false);
     }
@@ -315,8 +322,8 @@ export function createSpeechSession({ locale, onPartial, onFinal, onError, onEnd
   const recognition = new Ctor();
   let closed = false;
   let paused = false;
-  let delivered = false;
   let pending = '';
+  let committed = '';
   let silenceTimer = 0;
   recognition.lang = speechLocale(locale);
   recognition.interimResults = true;
@@ -331,12 +338,11 @@ export function createSpeechSession({ locale, onPartial, onFinal, onError, onEnd
 
   function deliver(text) {
     const value = String(text || '').trim();
-    if (!value || delivered || closed) return;
-    delivered = true;
+    if (!value || closed || paused) return;
     pending = '';
+    committed = '';
     clearSilence();
     onFinal?.(value);
-    try { recognition.stop(); } catch { /* already stopped */ }
   }
 
   function armSilence() {
@@ -350,8 +356,16 @@ export function createSpeechSession({ locale, onPartial, onFinal, onError, onEnd
 
   recognition.onstart = () => { if (!closed && !paused) onStart?.(); };
   recognition.onresult = event => {
-    if (closed || paused || delivered) return;
-    const live = readTranscript(event.results);
+    if (closed || paused) return;
+    let nextFinal = '';
+    let interim = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const piece = event.results[i][0]?.transcript || '';
+      if (event.results[i].isFinal) nextFinal += `${piece} `;
+      else interim += piece;
+    }
+    if (nextFinal) committed = `${committed} ${nextFinal}`.replace(/\s+/g, ' ').trim();
+    const live = `${committed} ${interim}`.replace(/\s+/g, ' ').trim() || readTranscript(event.results);
     if (!live) return;
     pending = live;
     onPartial?.(live);
@@ -368,18 +382,16 @@ export function createSpeechSession({ locale, onPartial, onFinal, onError, onEnd
     clearSilence();
     const leftover = pending.trim();
     pending = '';
+    committed = '';
     if (paused) return;
-    closed = true;
-    if (leftover && !delivered) {
-      delivered = true;
-      onFinal?.(leftover);
-    }
+    if (leftover) onFinal?.(leftover);
     onEnd?.();
   };
   return {
     start() {
       paused = false;
-      delivered = false;
+      pending = '';
+      committed = '';
       recognition.start();
     },
     pause() {
@@ -387,13 +399,14 @@ export function createSpeechSession({ locale, onPartial, onFinal, onError, onEnd
       paused = true;
       clearSilence();
       pending = '';
+      committed = '';
       try { recognition.stop(); } catch { /* already stopped */ }
     },
     resume() {
       if (closed) return;
       paused = false;
-      delivered = false;
       pending = '';
+      committed = '';
       try { recognition.start(); } catch { /* already running */ }
     },
     stop() {
@@ -405,7 +418,7 @@ export function createSpeechSession({ locale, onPartial, onFinal, onError, onEnd
       closed = true;
       paused = true;
       pending = '';
-      delivered = true;
+      committed = '';
       clearSilence();
       recognition.onresult = null;
       recognition.onerror = null;

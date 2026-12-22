@@ -54,7 +54,8 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { localeState, t } from '../i18n/index.js';
-import { applyAiResult, fetchAiStatus, planLocallyNow, readEditorSnapshot, readStoredTaste, sendAiCommand, transcribeAudio } from '../ai/client.js';
+import { resolveFurnitureTypes } from '../ai/furnitureCatalog.js';
+import { applyAiResult, fetchAiStatus, planLocallyNow, readEditorSnapshot, readStoredTaste, sendAiCommand, transcribeAudio, warmupTranscriber } from '../ai/client.js';
 import { createRecorderSession, createSpeechSession, recorderSupported, speak, speechSupported, stopSpeaking } from '../ai/speech.js';
 import { appendVoiceTurn, subscribeVoiceTurns } from '../services/cloudSync.js';
 import { authState } from '../convex/client.js';
@@ -84,10 +85,48 @@ let restartTimer = 0;
 let listenGeneration = 0;
 let starting = false;
 let restartDelay = 350;
-let useRecorder = false;
+let useRecorder = recorderSupported();
 let commandGeneration = 0;
 let statusPromise = null;
 let flushing = false;
+let partialBusy = false;
+let partialSeq = 0;
+let lastPartialText = '';
+let lastPartialAt = 0;
+let lastAppliedText = '';
+let lastAppliedAt = 0;
+let commandChain = Promise.resolve();
+let stableTimer = 0;
+
+function dictationLocale() {
+  const nav = String(typeof navigator !== 'undefined' ? navigator.language || '' : '').toLowerCase();
+  if (nav.startsWith('fr')) return 'fr';
+  return localeState.locale || 'en';
+}
+
+function foldSpeech(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function recentlyApplied(text) {
+  if (Date.now() - lastAppliedAt > 2500) return false;
+  const next = foldSpeech(text);
+  const prev = foldSpeech(lastAppliedText);
+  if (next && prev && next === prev) return true;
+  const nextTypes = resolveFurnitureTypes(text).join();
+  const prevTypes = resolveFurnitureTypes(lastAppliedText).join();
+  return Boolean(nextTypes && nextTypes === prevTypes);
+}
+
+function enqueueExecute(text) {
+  commandChain = commandChain.then(() => execute(text)).catch(() => {});
+  return commandChain;
+}
 
 function aiT(key, fallback, params) {
   void localeState.locale;
@@ -148,14 +187,14 @@ function planChanged(result, snapshot) {
 
 async function execute(utterance) {
   const text = String(utterance || '').trim();
-  if (!text || thinking.value) return;
+  if (!text || recentlyApplied(text)) return;
   transcript.value = text;
   reply.value = '';
   errorText.value = '';
   mood.value = '';
   thinking.value = true;
   beginPlanWork();
-  pauseListen();
+  if (!armed.value) pauseListen();
   await refreshStatus();
   const snapshot = await readEditorSnapshot();
   const generation = ++commandGeneration;
@@ -164,16 +203,23 @@ async function execute(utterance) {
     const local = planLocallyNow(text, snapshot, localeState.locale);
     rememberResult(local);
     if (localDidWork(local) || local.clientActions?.length) applyAiResult(local);
+    lastAppliedText = text;
+    lastAppliedAt = Date.now();
 
     if (backend.value.configured && !localDidWork(local)) {
-      const result = await sendAiCommand(
-        { utterance: text, locale: localeState.locale, project: snapshot, history: history.slice(-8), taste: readStoredTaste() },
+      spoken = local.reply || '';
+      sendAiCommand(
+        { utterance: text, locale: dictationLocale(), project: snapshot, history: history.slice(-8), taste: readStoredTaste() },
         event => applyAiResult(event),
-      );
-      if (generation !== commandGeneration) return;
-      if (planChanged(result, snapshot) || !localDidWork(local)) applyAiResult(result);
-      rememberResult(result);
-      spoken = result.reply || local.reply || '';
+      ).then(result => {
+        if (generation !== commandGeneration) return;
+        if (planChanged(result, snapshot) || !localDidWork(local)) applyAiResult(result);
+        rememberResult(result);
+        if (result.reply) reply.value = result.reply;
+      }).catch(error => {
+        if (generation !== commandGeneration) return;
+        errorText.value = error.message || aiT('ui.ai.error', 'Request failed');
+      });
     } else {
       if (!localDidWork(local)) applyAiResult(local);
       spoken = local.reply || '';
@@ -193,12 +239,11 @@ async function execute(utterance) {
   }
 
   reply.value = spoken;
-  if (spoken) {
+  if (spoken && !armed.value) {
     speaking.value = true;
-    await speak(spoken, localeState.locale);
-    speaking.value = false;
+    speak(spoken, localeState.locale).finally(() => { speaking.value = false; });
   }
-  if (armed.value) startListen();
+  if (armed.value && !listening.value) startListen();
 }
 
 function clearRestart() {
@@ -225,32 +270,81 @@ function releaseListen() {
   try { current?.abort(); } catch { /* already stopped */ }
 }
 
+function clearStableTimer() {
+  if (!stableTimer) return;
+  clearTimeout(stableTimer);
+  stableTimer = 0;
+}
+
+function looksLikeLiveCommand(text) {
+  return /(ajoute|ajouter|add|place|mets|mettre|enleve|retire|supprime|remove|salle|cuisine|salon|chambre|toilette|canape|canapé|parking|plan|maison|bath|kitchen|living|bedroom|chaleureux|warm|cozy|lumineux|bright|beau|align|aligne)/i.test(text);
+}
+
+async function considerLiveCommand(text, generation) {
+  const value = String(text || '').trim();
+  if (!value || generation !== listenGeneration) return;
+  transcript.value = value;
+  if (!looksLikeLiveCommand(value)) return;
+  clearStableTimer();
+  stableTimer = window.setTimeout(async () => {
+    stableTimer = 0;
+    if (generation !== listenGeneration || !armed.value) return;
+    const snapshot = await readEditorSnapshot();
+    const local = planLocallyNow(value, snapshot, localeState.locale);
+    if (localDidWork(local) || local.clientActions?.length) {
+      await enqueueExecute(value);
+    }
+  }, 120);
+}
+
+async function handlePartialAudio(blob, generation) {
+  if (generation !== listenGeneration || partialBusy) return;
+  partialBusy = true;
+  const seq = ++partialSeq;
+  try {
+    const text = await transcribeAudio(blob, dictationLocale(), { live: true });
+    if (seq !== partialSeq || generation !== listenGeneration) return;
+    if (!text || text === lastPartialText) return;
+    lastPartialText = text;
+    lastPartialAt = Date.now();
+    transcript.value = text;
+    reply.value = '';
+    await considerLiveCommand(text, generation);
+  } catch {
+    /* keep listening; the final utterance will retry */
+  } finally {
+    partialBusy = false;
+  }
+}
+
 async function handleUtterance(blob, generation) {
   const fromFlush = flushing;
-  if ((!fromFlush && generation !== listenGeneration) || thinking.value) return;
-  transcript.value = '';
+  if (!fromFlush && generation !== listenGeneration) return;
+  clearStableTimer();
+  const preview = lastPartialText;
+  transcript.value = preview || transcript.value;
   reply.value = '';
   errorText.value = '';
-  thinking.value = true;
-  beginPlanWork();
-  pauseListen();
+  if (preview && Date.now() - lastPartialAt < 1600) {
+    lastPartialText = '';
+    const snapshot = await readEditorSnapshot();
+    const local = planLocallyNow(preview, snapshot, localeState.locale);
+    if (localDidWork(local) || local.clientActions?.length) await enqueueExecute(preview);
+  }
   try {
-    const text = await transcribeAudio(blob, localeState.locale);
-    thinking.value = false;
+    const text = await transcribeAudio(blob, dictationLocale(), { live: true });
     if (!armed.value && !fromFlush) return;
     if (!text) {
+      if (preview) return;
       errorText.value = aiT('ui.ai.speech.retry', 'Je n’ai pas compris. Réessayez.');
-      if (armed.value) startListen();
       return;
     }
     transcript.value = text;
-    await execute(text);
+    lastPartialText = '';
+    await enqueueExecute(text);
   } catch (error) {
-    thinking.value = false;
+    if (preview) return;
     errorText.value = error.message || aiT('ui.ai.speech.retry', 'Je n’ai pas compris. Réessayez.');
-    if (armed.value) startListen();
-  } finally {
-    endPlanWork();
   }
 }
 
@@ -270,6 +364,10 @@ async function startRecorderListen(generation) {
       if (text) transcript.value = text;
       reply.value = '';
     },
+    onPartialAudio: blob => {
+      if (generation !== listenGeneration) return;
+      handlePartialAudio(blob, generation);
+    },
     onUtterance: blob => {
       if (generation !== listenGeneration) return;
       handleUtterance(blob, generation);
@@ -288,7 +386,7 @@ async function startRecorderListen(generation) {
 }
 
 function startListen() {
-  if (!armed.value || thinking.value || speaking.value || starting) return;
+  if (!armed.value || speaking.value || starting) return;
   if (session?.resume) {
     session.resume();
     listening.value = true;
@@ -307,21 +405,30 @@ function startListen() {
     startRecorderListen(generation).catch(error => {
       if (generation !== listenGeneration) return;
       session = null;
+      if (error?.name === 'NotAllowedError') {
+        armed.value = false;
+        errorText.value = aiT('ui.ai.mic.denied', 'Microphone access was blocked.');
+        return;
+      }
+      if (speechSupported()) {
+        useRecorder = false;
+        starting = false;
+        startListen();
+        return;
+      }
       armed.value = false;
-      errorText.value = error?.name === 'NotAllowedError'
-        ? aiT('ui.ai.mic.denied', 'Microphone access was blocked.')
-        : aiT('ui.ai.speech.retry', 'Je n’ai pas compris. Réessayez.');
+      errorText.value = aiT('ui.ai.speech.retry', 'Je n’ai pas compris. Réessayez.');
     }).finally(() => {
       if (generation === listenGeneration) starting = false;
     });
   };
-  if (useRecorder || !speechSupported()) {
+  if ((useRecorder && recorderSupported()) || !speechSupported()) {
     startFallback();
     return;
   }
   try {
     const next = createSpeechSession({
-      locale: localeState.locale,
+      locale: dictationLocale(),
       onStart: () => {
         if (generation !== listenGeneration) return;
         listening.value = true;
@@ -332,11 +439,13 @@ function startListen() {
         transcript.value = text;
         reply.value = '';
         errorText.value = '';
+        considerLiveCommand(text, generation);
       },
       onFinal: text => {
         if (generation !== listenGeneration) return;
-        restartDelay = 350;
-        execute(text);
+        restartDelay = 120;
+        clearStableTimer();
+        enqueueExecute(text);
       },
       onError: error => {
         if (generation !== listenGeneration) return;
@@ -437,7 +546,7 @@ async function submitTyped() {
   const text = draft.value.trim();
   if (!text || thinking.value) return;
   draft.value = '';
-  await execute(text);
+  await enqueueExecute(text);
 }
 
 function toggleArmed() {
@@ -458,11 +567,13 @@ function toggleArmed() {
     return;
   }
   armed.value = true;
-  restartDelay = 350;
+  restartDelay = 120;
   transcript.value = '';
   reply.value = '';
   errorText.value = '';
+  lastPartialText = '';
   stopSpeaking();
+  warmupTranscriber();
   startListen();
 }
 
@@ -480,6 +591,7 @@ function refreshVoiceTurns() {
 
 onMounted(() => {
   refreshStatus();
+  warmupTranscriber();
   refreshVoiceTurns();
   window.addEventListener('floorplan:auth-changed', refreshVoiceTurns);
   window.addEventListener('floorplan:cloud-project', refreshVoiceTurns);

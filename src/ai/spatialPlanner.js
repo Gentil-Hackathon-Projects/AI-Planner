@@ -231,6 +231,12 @@ export function findBestRoomPlacement(project, size = { w: 3400, d: 3200 }, hint
     if (hint.dirY && corner.startsWith(hint.dirY)) score += 900;
     if (hint.dirX && !corner.endsWith(hint.dirX)) score -= 450;
     if (hint.dirY && !corner.startsWith(hint.dirY)) score -= 450;
+    const aligned = rooms.some(room => Math.abs(room.y - rect.y) < 20 || Math.abs((room.y + room.d) - (rect.y + rect.d)) < 20
+      || Math.abs(room.x - rect.x) < 20 || Math.abs((room.x + room.w) - (rect.x + rect.w)) < 20);
+    if (aligned) score += 260;
+    const longStrip = box.w / Math.max(1, box.d) > 1.7 && rect.x + rect.w > box.x1 + 40;
+    const tallStrip = box.d / Math.max(1, box.w) > 1.7 && rect.y + rect.d > box.y1 + 40;
+    if (longStrip || tallStrip) score -= 1400;
 
     candidates.push({ ...rect, adjacentTo: adj.adjacent, corner, score, reason });
   };

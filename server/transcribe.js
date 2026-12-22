@@ -11,20 +11,56 @@ const LANGUAGE_MAP = {
   th: 'thai', uk: 'ukrainian', pl: 'polish', id: 'indonesian', el: 'greek',
 };
 
-const DEFAULT_MODEL = process.env.WHISPER_MODEL || 'Xenova/whisper-base';
+const QUALITY_MODEL = process.env.WHISPER_MODEL || 'Xenova/whisper-small';
+const LIVE_OVERRIDE = process.env.WHISPER_LIVE_MODEL || '';
+const LIVE_WHISPER = 'Xenova/whisper-tiny';
+const LIVE_MOONSHINE_FR = 'onnx-community/moonshine-tiny-fr-ONNX';
+const LIVE_MOONSHINE_EN = 'onnx-community/moonshine-tiny-ONNX';
 const IDLE_UNLOAD_MS = Number(process.env.WHISPER_IDLE_MS || 90_000);
+const DTYPE = process.env.WHISPER_DTYPE || 'q8';
 
-let transcriberPromise = null;
+const transcribers = new Map();
 let unloadTimer = 0;
 let activeJobs = 0;
 
-function getTranscriber() {
-  if (!transcriberPromise) {
-    transcriberPromise = pipeline('automatic-speech-recognition', DEFAULT_MODEL, {
-      dtype: process.env.WHISPER_DTYPE || 'q8',
-    });
+function fold(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .toLowerCase();
+}
+
+function isMoonshine(id) {
+  return /moonshine/i.test(id);
+}
+
+function liveModelsFor(locale) {
+  if (LIVE_OVERRIDE) return [LIVE_OVERRIDE];
+  const lang = String(locale || '').slice(0, 2).toLowerCase();
+  if (lang === 'fr') return [LIVE_MOONSHINE_FR, LIVE_MOONSHINE_EN];
+  if (lang === 'en' || !lang) return [LIVE_MOONSHINE_EN, LIVE_MOONSHINE_FR];
+  return [LIVE_WHISPER];
+}
+
+function commandScore(text) {
+  const value = fold(text);
+  if (!value) return 0;
+  let score = 0;
+  const frenchCmd = /\b(je|ajoute|ajouter|veux|mets|mettre|enleve|retire|supprime|rajoute)\b/.test(value);
+  const englishCmd = /\b(add|want|place|put|remove|delete|create|make|need)\b/.test(value);
+  const noun = /\b(toilette|toilet|canape|sofa|salon|living|chambre|bedroom|cuisine|kitchen|maison|house|salle|bathroom|parking|plan|lampe|lamp|plante|plant)\b/.test(value);
+  if (frenchCmd) score += 4;
+  if (englishCmd) score += 4;
+  if (noun) score += 2;
+  if ((frenchCmd || englishCmd) && noun) score += 2;
+  return score;
+}
+
+function getTranscriber(id) {
+  if (!transcribers.has(id)) {
+    transcribers.set(id, pipeline('automatic-speech-recognition', id, { dtype: DTYPE }));
   }
-  return transcriberPromise;
+  return transcribers.get(id);
 }
 
 function scheduleUnload() {
@@ -32,7 +68,7 @@ function scheduleUnload() {
   unloadTimer = setTimeout(() => {
     unloadTimer = 0;
     if (activeJobs > 0) return scheduleUnload();
-    transcriberPromise = null;
+    transcribers.clear();
   }, IDLE_UNLOAD_MS);
   unloadTimer.unref?.();
 }
@@ -66,8 +102,8 @@ function wavToFloat32(buffer) {
   const count = Math.floor((buffer.length - dataOffset) / frame);
   if (!count) throw new Error('Empty audio');
   const samples = new Float32Array(count);
-  for (let i = 0, offset = dataOffset; i < count; i += 1, offset += frame) {
-    samples[i] = view.getInt16(offset, true) / 32768;
+  for (let i = 0, cursor = dataOffset; i < count; i += 1, cursor += frame) {
+    samples[i] = view.getInt16(cursor, true) / 32768;
   }
   return samples;
 }
@@ -112,11 +148,27 @@ async function detectLanguage(transcriber, audio, fallbackLocale) {
   return whisperLanguage(fallbackLocale);
 }
 
+async function runModel(id, audio, locale) {
+  const transcriber = await getTranscriber(id);
+  if (isMoonshine(id)) {
+    const result = await transcriber(audio);
+    return cleanTranscript(result?.text);
+  }
+  const language = locale ? whisperLanguage(locale) : await detectLanguage(transcriber, audio, 'fr');
+  const result = await transcriber(audio, {
+    language,
+    task: 'transcribe',
+    return_timestamps: false,
+  });
+  return cleanTranscript(result?.text);
+}
+
 export async function warmupTranscriber() {
-  if (process.env.WHISPER_WARMUP !== '1') return false;
-  const transcriber = await getTranscriber();
   const silence = new Float32Array(16000);
-  await transcriber(silence, { language: 'en', task: 'transcribe' });
+  const models = LIVE_OVERRIDE ? [LIVE_OVERRIDE] : [LIVE_MOONSHINE_FR, LIVE_MOONSHINE_EN];
+  for (const id of models) {
+    await runModel(id, silence, id.includes('-fr-') ? 'fr' : 'en');
+  }
   scheduleUnload();
   return true;
 }
@@ -130,29 +182,53 @@ function cleanTranscript(text) {
   return cleaned === '...' ? '' : cleaned;
 }
 
-export async function transcribeAudio(buffer, { locale = 'fr', mimeType = 'audio/webm' } = {}) {
-  if (!buffer?.length) throw new Error('Audio required');
+async function audioFromBuffer(buffer, mimeType) {
+  const wavLike = mimeType.includes('wav') || (buffer.length > 12 && buffer.slice(0, 4).toString() === 'RIFF');
+  if (wavLike) return wavToFloat32(buffer);
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'ai-stt-'));
-  const ext = mimeType.includes('wav') ? 'wav' : mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'mp4' : 'webm';
+  const ext = mimeType.includes('ogg') ? 'ogg' : mimeType.includes('mp4') ? 'mp4' : 'webm';
   const inputPath = path.join(dir, `input.${ext}`);
   const wavPath = path.join(dir, 'output.wav');
   try {
     await fs.writeFile(inputPath, buffer);
-    if (ext === 'wav') await fs.copyFile(inputPath, wavPath);
-    else await convertToWav(inputPath, wavPath);
-    const wav = await fs.readFile(wavPath);
-    const audio = wavToFloat32(wav);
-    activeJobs += 1;
-    try {
-      const transcriber = await getTranscriber();
-      const language = locale ? whisperLanguage(locale) : await detectLanguage(transcriber, audio, 'fr');
-      const result = await transcriber(audio, { language, task: 'transcribe' });
-      return cleanTranscript(result?.text);
-    } finally {
-      activeJobs = Math.max(0, activeJobs - 1);
-      scheduleUnload();
-    }
+    await convertToWav(inputPath, wavPath);
+    return wavToFloat32(await fs.readFile(wavPath));
   } finally {
     await fs.rm(dir, { recursive: true, force: true });
   }
+}
+
+export async function transcribeAudio(buffer, { locale = 'fr', mimeType = 'audio/webm', live = true } = {}) {
+  if (!buffer?.length) throw new Error('Audio required');
+  const started = Date.now();
+  const audio = await audioFromBuffer(buffer, mimeType);
+  activeJobs += 1;
+  try {
+    if (!live) {
+      const text = await runModel(QUALITY_MODEL, audio, locale);
+      return { text, ms: Date.now() - started, model: QUALITY_MODEL };
+    }
+    const models = liveModelsFor(locale);
+    let best = { text: '', score: -1, model: models[0] };
+    for (const id of models) {
+      const text = await runModel(id, audio, locale);
+      const score = commandScore(text);
+      if (score > best.score || (score === best.score && text.length > best.text.length)) {
+        best = { text, score, model: id };
+      }
+      if (score >= 6) break;
+    }
+    return {
+      text: best.text,
+      ms: Date.now() - started,
+      model: best.model,
+    };
+  } finally {
+    activeJobs = Math.max(0, activeJobs - 1);
+    scheduleUnload();
+  }
+}
+
+export function liveWhisperModel(locale = 'fr') {
+  return liveModelsFor(locale)[0];
 }

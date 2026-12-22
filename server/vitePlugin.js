@@ -7,7 +7,7 @@ export function aiApiPlugin() {
     name: 'ai-api',
     configureServer(server) {
       loadProjectEnv(server.config.root);
-      if (process.env.WHISPER_WARMUP === '1') {
+      if (process.env.WHISPER_WARMUP !== '0') {
         warmupTranscriber().catch(error => {
           server.config.logger.warn(`Whisper warmup skipped: ${error.message || error}`);
         });

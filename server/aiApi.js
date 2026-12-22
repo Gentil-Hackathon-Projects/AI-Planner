@@ -1,7 +1,7 @@
 import { planLocally } from '../src/ai/localPlanner.js';
 import { bedrockStatus, runBedrockAi } from './bedrockAi.js';
 import { createLayoutStore } from './layoutStore.js';
-import { transcribeAudio } from './transcribe.js';
+import { transcribeAudio, warmupTranscriber } from './transcribe.js';
 
 const loadLayout = createLayoutStore();
 
@@ -86,15 +86,26 @@ export async function handleAiRequest(req, res) {
     json(res, 200, { ok: true, ...bedrockStatus() });
     return true;
   }
+  if (req.method === 'POST' && url.pathname === '/api/ai/warmup') {
+    try {
+      await warmupTranscriber();
+      json(res, 200, { ok: true });
+    } catch (error) {
+      json(res, 500, { ok: false, error: error.message || 'Warmup failed' });
+    }
+    return true;
+  }
   if (req.method === 'POST' && url.pathname === '/api/ai/transcribe') {
     try {
       const audio = await readRawBody(req, 2_500_000);
       const locale = String(url.searchParams.get('locale') || 'fr').slice(0, 12);
-      const text = await transcribeAudio(audio, {
+      const live = url.searchParams.get('live') !== '0';
+      const result = await transcribeAudio(audio, {
         locale,
         mimeType: String(req.headers['content-type'] || 'audio/webm'),
+        live,
       });
-      json(res, 200, { ok: true, text });
+      json(res, 200, { ok: true, text: result.text, ms: result.ms, model: result.model });
     } catch (error) {
       json(res, 400, { ok: false, error: error.message || 'Transcription failed' });
     }

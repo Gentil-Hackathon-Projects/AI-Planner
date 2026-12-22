@@ -86,6 +86,7 @@ export const ROOM_ALIASES = {
   balcony: ['balcony', 'balcon', 'Balcony', 'Balcony'],
   foyer: ['foyer', 'entry', 'entrance', 'hall', 'entree', 'entrée', 'Entry', 'Entry'],
   study: ['study', 'office', 'bureau', 'study', 'Study'],
+  parking: ['parking', 'garage', 'car park', 'outdoor parking', 'stationnement', 'Parking', 'Garage'],
 };
 
 export const FINISH_ALIASES = {

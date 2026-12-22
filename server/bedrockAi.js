@@ -4,6 +4,8 @@ import { inspectPlan } from '../src/ai/planTools.js';
 import { ragPrompt } from '../src/ai/planRag.js';
 import { planLocally } from '../src/ai/localPlanner.js';
 import { formatSpatialPromptSummary } from '../src/ai/spatialPlanner.js';
+import { architecturePrompt } from '../src/ai/architectureKnowledge.js';
+import { composePlan } from '../src/ai/composePlan.js';
 
 const MAX_TOKENS = 4096;
 
@@ -47,6 +49,8 @@ function systemPrompt(locale, snapshot, utterance, taste) {
       'The user may dictate taste or emotion: likes, dislikes, frustration, “I don’t like this design”, “I don’t like a square house”. Treat that as a real instruction. Acknowledge the feeling in reply, remember it, and change the plan.',
       'If they dislike a square house, replace the plan with an L-shaped home and a balcony. If they dislike a furniture piece, remove or replace it. If they dislike the design, restyle floors and furniture.',
       'A square house is allowed when the user explicitly asks for it, but it is no longer the default. Prefer an L-shaped or stepped plan with a longer living wing. Never wrap an L-shaped room layout in a rectangular outer box.',
+      architecturePrompt(),
+      'Never emit leftover rooms such as access tunnels. Attach parking directly to the house. Align rooms, share walls, and compose furniture geometrically.',
       'JSON must include reply, mood (reject|frustrated|delight|neutral), and ops or plan.',
       'Read the spatial analysis carefully: never place rooms on crowded sides or overlapping existing rooms. Prefer empty corners/voids inside the house bounds or the least-crowded side.',
       'Use catalog types only. Prefer a full compact plan when the canvas is blank or the user asks to create a home.',
@@ -128,7 +132,7 @@ export async function runBedrockAi({ utterance, locale, project, history = [], t
       const nextOps = ops.slice(appliedOpsCount);
       appliedOpsCount = ops.length;
       const step = applyOps(workingProject, nextOps, { loadLayout, locale, utterance });
-      workingProject = step.project;
+      workingProject = composePlan(step.project, { locale, utterance });
       streamedClientActions.push(...(step.clientActions || []));
       streamedNotes.push(...(step.notes || []));
       onProgress?.({
@@ -160,7 +164,7 @@ export async function runBedrockAi({ utterance, locale, project, history = [], t
     const local = planLocally(utterance, project, { loadLayout, locale, taste });
     onProgress?.({ type: 'progress', project: local.project, clientActions: local.clientActions || [] });
     const fallbackReply = allFailed ? local.reply : (trimmedText || local.reply);
-    return { ...local, reply: fallbackReply, source: 'bedrock', modelId: status.modelId };
+    return { ...local, project: composePlan(local.project, { locale, utterance }), reply: fallbackReply, source: 'bedrock', modelId: status.modelId };
   }
 
   if (appliedOpsCount === 0) {
@@ -172,7 +176,7 @@ export async function runBedrockAi({ utterance, locale, project, history = [], t
   }
   return {
     reply: applied.reply || payload?.reply || 'Done.',
-    project: applied.project,
+    project: composePlan(applied.project, { locale, utterance }),
     clientActions: applied.clientActions || [],
     actions: applied.notes || [],
     mood: payload?.mood || '',

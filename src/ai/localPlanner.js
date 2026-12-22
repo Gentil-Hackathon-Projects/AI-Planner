@@ -5,6 +5,7 @@ import { buildBlankPlan, ensureRoomForBlank, isBlankPlan, wantsNewPlan } from '.
 import { parseSpatialHint } from './spatialPlanner.js';
 import { applyTaste, lShapeSpec, wantsSquarePlan } from './taste.js';
 import { compileCompactPlan } from './compilePlan.js';
+import { composePlan } from './composePlan.js';
 
 function fold(value) {
   return String(value || '')
@@ -50,7 +51,7 @@ export function planLocally(utterance, project, context = {}) {
   };
 
   const tasteResult = applyTaste(utterance, working, { ...context, locale });
-  if (tasteResult) return tasteResult;
+  if (tasteResult) return { ...tasteResult, project: composePlan(tasteResult.project, { locale, utterance }) };
 
   const parsed = extractJson(utterance);
   if (parsed) {
@@ -154,25 +155,39 @@ export function planLocally(utterance, project, context = {}) {
     for (const itemType of types) run('add_furniture', { type: itemType, room, count });
   }
 
+  if (!notes.length && /(chaleureux|warm|cozy|cosy|cocoon|ambiance douce|plus doux)/.test(text)) {
+    const living = detectRoom('salon living', working) || room || 'living';
+    run('furnish_room', { room: living, replace: false });
+    run('add_furniture', { type: 'floorlamp', room: living, count: 1 });
+    run('add_furniture', { type: 'plant', room: living, count: 1 });
+  }
+  if (!notes.length && /(lumineux|bright|eclair|plus de lumiere|more light)/.test(text)) {
+    const target = room || detectRoom('salon living', working) || 'living';
+    run('add_furniture', { type: 'floorlamp', room: target, count: 1 });
+  }
+  if (!notes.length && /(align|aligne|plus beau|prettier|esthetique|mieux compose|geometr)/.test(text)) {
+    notes.push({ ok: true, composed: true });
+  }
+
   if (!notes.length) {
     return {
       reply: defaultHelp(utterance),
-      project: working,
+      project: composePlan(working, { locale, utterance }),
       clientActions,
       actions: [],
       source: 'local',
     };
   }
-  return reply(working, clientActions, notes, utterance);
+  return reply(working, clientActions, notes, utterance, undefined, locale);
 }
 
-function reply(project, clientActions, notes, utterance, fallback) {
+function reply(project, clientActions, notes, utterance, fallback, locale = 'fr') {
   const failed = notes.find(note => note && note.ok === false);
   const french = frenchUtterance(utterance);
   const replyText = failed
     ? (french ? `Je n'ai pas pu le faire: ${failed.error}` : `I could not do that: ${failed.error}`)
     : fallback || summarize(notes, french);
-  return { reply: replyText, project, clientActions, actions: notes, source: 'local' };
+  return { reply: replyText, project: composePlan(project, { locale, utterance }), clientActions, actions: notes, source: 'local' };
 }
 
 function summarize(notes, french) {

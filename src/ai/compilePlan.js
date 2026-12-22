@@ -18,6 +18,7 @@ const DEFAULT_SIZE = {
   study: { w: 2800, d: 2600 },
   balcony: { w: 3600, d: 1600 },
   foyer: { w: 2200, d: 1800 },
+  parking: { w: 2800, d: 5200 },
   space: { w: 8000, d: 6000 },
 };
 
@@ -31,6 +32,7 @@ const DEFAULT_FLOOR = {
   study: 'wood',
   balcony: 'walnut',
   foyer: 'tile800',
+  parking: 'tile800',
   space: 'tile800',
 };
 

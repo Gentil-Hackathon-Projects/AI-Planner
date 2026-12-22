@@ -185,6 +185,27 @@ test('RAG retrieves planner rules for blank-plan creation', () => {
   assert.ok(chunks.some(chunk => /millimetre|mm/i.test(chunk.text) || chunk.id === 'ops'));
 });
 
+test('local transcription defaults to Whisper small', () => {
+  const source = fs.readFileSync(new URL('../server/transcribe.js', import.meta.url), 'utf8');
+  assert.match(source, /WHISPER_MODEL \|\| 'Xenova\/whisper-small'/);
+});
+
+test('live dictation uses a faster Whisper model and short end silence', () => {
+  const transcribe = fs.readFileSync(new URL('../server/transcribe.js', import.meta.url), 'utf8');
+  const speech = fs.readFileSync(new URL('../src/ai/speech.js', import.meta.url), 'utf8');
+  assert.match(transcribe, /moonshine-tiny-fr-ONNX/);
+  assert.match(transcribe, /moonshine-tiny-ONNX/);
+  assert.match(speech, /END_SILENCE_MS = 260/);
+  assert.match(speech, /SILENCE_MS = 280/);
+  assert.match(speech, /echoCancellation: false/);
+});
+
+test('local planner restyles a living room from a warm-atmosphere command', () => {
+  const project = sample();
+  const result = planLocally('rends le salon plus chaleureux', project, { loadLayout, locale: 'fr' });
+  assert.equal(result.actions.some(action => action && action.ok !== false), true);
+});
+
 test('transcribe API rejects empty audio', async () => {
   const req = {
     method: 'POST',

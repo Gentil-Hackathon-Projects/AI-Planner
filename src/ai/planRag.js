@@ -1,6 +1,7 @@
 /** Local retrieval over the planner manual so the model can edit with few tokens. */
 
 import { catalogSummary, libraryCatalogSummary } from './furnitureCatalog.js';
+import { ARCHITECTURE_MANUAL, GEOMETRY_MANUAL } from './architectureKnowledge.js';
 
 const CHUNKS = [
   {
@@ -36,7 +37,17 @@ const CHUNKS = [
   {
     id: 'rooms',
     tags: ['salon', 'chambre', 'cuisine', 'bain', 'label', 'nom', 'salle'],
-    text: 'Room kinds: living, dining, kitchen, master, bedroom, bath, study, balcony, foyer. French labels: Salon, Salle à manger, Cuisine, Chambre, Salle de bain, Bureau, Balcon, Entrée.',
+    text: 'Room kinds: living, dining, kitchen, master, bedroom, bath, study, balcony, foyer, parking. French labels: Salon, Salle à manger, Cuisine, Chambre, Salle de bain, Bureau, Balcon, Entrée, Parking.',
+  },
+  {
+    id: 'architecture',
+    tags: ['architecture', 'architecte', 'adjacency', 'circulation', 'parking', 'tunnel', 'cuisine', 'bain', 'layout', 'plan'],
+    text: ARCHITECTURE_MANUAL,
+  },
+  {
+    id: 'geometry',
+    tags: ['geometrie', 'géométrie', 'aesthetic', 'esthetique', 'align', 'sofa', 'triangle', 'composition', 'meuble'],
+    text: GEOMETRY_MANUAL,
   },
   {
     id: 'reply',
@@ -52,17 +63,23 @@ function fold(value) {
     .toLowerCase();
 }
 
-export function retrievePlanKnowledge(utterance, { limit = 5 } = {}) {
+export function retrievePlanKnowledge(utterance, { limit = 7 } = {}) {
   const text = fold(utterance);
   const scored = CHUNKS.map(chunk => {
     const score = chunk.tags.reduce((sum, tag) => sum + (text.includes(fold(tag)) ? 2 : 0), 0)
-      + (chunk.id === 'schema' || chunk.id === 'ops' || chunk.id === 'catalog' ? 1 : 0);
+      + (chunk.id === 'schema' || chunk.id === 'ops' || chunk.id === 'catalog' || chunk.id === 'architecture' || chunk.id === 'geometry' ? 1 : 0);
     return { ...chunk, score };
   }).sort((a, b) => b.score - a.score);
   const picked = [];
   for (const chunk of scored) {
     if (picked.length >= limit) break;
     if (chunk.score > 0 || picked.length < 3) picked.push(chunk);
+  }
+  for (const id of ['architecture', 'geometry']) {
+    if (!picked.some(chunk => chunk.id === id)) {
+      const extra = CHUNKS.find(chunk => chunk.id === id);
+      if (extra) picked.push(extra);
+    }
   }
   return picked;
 }

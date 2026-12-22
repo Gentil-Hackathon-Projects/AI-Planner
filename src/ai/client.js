@@ -28,8 +28,12 @@ function downloadPlan(plan) {
   URL.revokeObjectURL(url);
 }
 
-export async function transcribeAudio(blob, locale) {
-  const response = await fetch(`/api/ai/transcribe?locale=${encodeURIComponent(locale || 'fr')}`, {
+export async function warmupTranscriber() {
+  await fetch('/api/ai/warmup', { method: 'POST' }).catch(() => {});
+}
+
+export async function transcribeAudio(blob, locale, { live = true } = {}) {
+  const response = await fetch(`/api/ai/transcribe?locale=${encodeURIComponent(locale || 'fr')}&live=${live ? '1' : '0'}`, {
     method: 'POST',
     headers: { 'Content-Type': blob.type || 'audio/wav' },
     body: blob,
@@ -86,9 +90,11 @@ export async function sendAiCommand(payload, onProgress) {
   return donePayload;
 }
 
+let editorModule = null;
+
 export async function readEditorSnapshot() {
-  const editor = await import('../editor/planEditor.js');
-  return JSON.parse(editor.snap());
+  if (!editorModule) editorModule = await import('../editor/planEditor.js');
+  return JSON.parse(editorModule.snap());
 }
 
 export function applyAiResult(result) {

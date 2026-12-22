@@ -13,15 +13,16 @@ import {
   rotateFurniture,
   setRoomFinish,
 } from './planTools.js';
+import { composePlan } from './composePlan.js';
 
 const ROOM_LABELS = {
   fr: {
     living: 'Salon', dining: 'Salle à manger', kitchen: 'Cuisine', master: 'Chambre principale',
-    bedroom: 'Chambre', bath: 'Salle de bain', study: 'Bureau', balcony: 'Balcon', foyer: 'Entrée', space: 'Espace',
+    bedroom: 'Chambre', bath: 'Salle de bain', study: 'Bureau', balcony: 'Balcon', foyer: 'Entrée', parking: 'Parking', space: 'Espace',
   },
   en: {
     living: 'Living room', dining: 'Dining room', kitchen: 'Kitchen', master: 'Primary bedroom',
-    bedroom: 'Bedroom', bath: 'Bathroom', study: 'Study', balcony: 'Balcony', foyer: 'Entry', space: 'Space',
+    bedroom: 'Bedroom', bath: 'Bathroom', study: 'Study', balcony: 'Balcony', foyer: 'Entry', parking: 'Parking', space: 'Space',
   },
 };
 
@@ -190,14 +191,14 @@ export function applyOps(project, ops = [], context = {}) {
     notes.push({ ok: false, error: `Unknown op ${op}` });
   }
 
-  return { project: working, clientActions, notes };
+  return { project: composePlan(working, context), clientActions, notes };
 }
 
 export function applyModelPayload(project, payload, context = {}) {
   if (!payload || typeof payload !== 'object') return null;
   if (payload.plan && Array.isArray(payload.plan.rooms)) {
     return {
-      project: compileCompactPlan(payload.plan, context),
+      project: composePlan(compileCompactPlan(payload.plan, context), context),
       clientActions: [],
       notes: [{ ok: true, replaced: true }],
       reply: payload.reply || '',
@@ -205,7 +206,7 @@ export function applyModelPayload(project, payload, context = {}) {
   }
   if (Array.isArray(payload.rooms) && (payload.items || payload.v)) {
     return {
-      project: compileCompactPlan(payload, context),
+      project: composePlan(compileCompactPlan(payload, context), context),
       clientActions: [],
       notes: [{ ok: true, replaced: true }],
       reply: payload.reply || '',
