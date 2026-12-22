@@ -43,6 +43,7 @@
   "ui.ai.example.three.d": "3D görünümü aç",
   "ui.ai.fallback": "Yerel planlayıcı açık. GPT-6 Luna için Bedrock anahtarı ekleyin.",
   "ui.ai.kicker": "Sesli mimar",
+  "ui.ai.dict": "Yapay zekâya dikte et",
   "ui.ai.listen": "Dikteyi başlat",
   "ui.ai.listening": "Dinliyorum… bir değişiklik, beğeni veya beğenmeme söyleyin.",
   "ui.ai.mic.denied": "Mikrofon engellendi. Komutu yazın.",

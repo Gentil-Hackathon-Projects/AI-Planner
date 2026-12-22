@@ -99,7 +99,7 @@ function concatFloat32(chunks) {
 export async function createRecorderSession({ onPartial, onPartialAudio, onUtterance, onLevel, onError, onEnd, onStart }) {
   if (!recorderSupported()) throw new Error('recorder-unsupported');
   const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
   });
   const audioContext = new AudioContext();
   if (!audioContext.audioWorklet) {
@@ -240,7 +240,7 @@ export async function createRecorderSession({ onPartial, onPartialAudio, onUtter
       voicedMs += frameMs;
     }
     const elapsed = now - speechStartedAt;
-    if (onPartialAudio && voicedMs >= MIN_VOICED_MS && now - lastPartialAt >= PARTIAL_MS) {
+    if (onPartialAudio && voicedMs >= 900 && now - lastPartialAt >= PARTIAL_MS) {
       lastPartialAt = now;
       const wav = encodeWav(downsample(concatFloat32(uttered), audioContext.sampleRate, TARGET_RATE), TARGET_RATE);
       onPartialAudio(wav);

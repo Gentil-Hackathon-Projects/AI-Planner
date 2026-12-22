@@ -43,6 +43,7 @@
   "ui.ai.example.three.d": "3D-Ansicht zeigen",
   "ui.ai.fallback": "Lokaler Planer aktiv. Bedrock-Schlüssel für GPT-6 Luna ergänzen.",
   "ui.ai.kicker": "Spracharchitekt",
+  "ui.ai.dict": "An die KI diktieren",
   "ui.ai.listen": "Diktat starten",
   "ui.ai.listening": "Ich höre zu… nennen Sie eine Änderung, Vorliebe oder Abneigung.",
   "ui.ai.mic.denied": "Mikrofon blockiert. Bitte tippen Sie die Anweisung.",

@@ -43,6 +43,7 @@
   "ui.ai.example.three.d": "Pokaż widok 3D",
   "ui.ai.fallback": "Lokalny planer aktywny. Dodaj klucze Bedrock dla GPT-6 Luna.",
   "ui.ai.kicker": "Architekt głosowy",
+  "ui.ai.dict": "Dyktuj do AI",
   "ui.ai.listen": "Zacznij dyktowanie",
   "ui.ai.listening": "Słucham… powiedz zmianę, co lubisz albo czego nie lubisz.",
   "ui.ai.mic.denied": "Mikrofon zablokowany. Wpisz polecenie.",

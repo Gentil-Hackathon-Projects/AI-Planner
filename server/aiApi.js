@@ -98,10 +98,8 @@ export async function handleAiRequest(req, res) {
   if (req.method === 'POST' && url.pathname === '/api/ai/transcribe') {
     try {
       const audio = await readRawBody(req, 2_500_000);
-      const locale = String(url.searchParams.get('locale') || 'fr').slice(0, 12);
       const live = url.searchParams.get('live') !== '0';
       const result = await transcribeAudio(audio, {
-        locale,
         mimeType: String(req.headers['content-type'] || 'audio/webm'),
         live,
       });

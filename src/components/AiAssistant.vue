@@ -13,18 +13,21 @@
       </ol>
     </div>
     <div class="ai-dock" @mouseenter="openComposer" @mouseleave="scheduleCloseComposer">
-      <button
-        class="ai-orb"
-        type="button"
-        :aria-pressed="armed"
-        :aria-label="armed ? aiT('ui.ai.stop', 'Stop listening') : aiT('ui.ai.listen', 'Start listening')"
-        @click="toggleArmed"
-        @focus="openComposer"
-      >
-        <span class="ai-orb-ring" aria-hidden="true"></span>
-        <span class="ai-orb-wave" aria-hidden="true"></span>
-        <AppIcon name="mic" :size="20" class="ai-orb-icon" />
-      </button>
+      <div class="ai-record">
+        <span class="ai-dict-label" aria-hidden="true">{{ aiT('ui.ai.dict', 'Dict to AI') }}</span>
+        <button
+          class="ai-orb"
+          type="button"
+          :aria-pressed="armed"
+          :aria-label="armed ? aiT('ui.ai.stop', 'Stop listening') : aiT('ui.ai.listen', 'Start listening')"
+          @click="toggleArmed"
+          @focus="openComposer"
+        >
+          <span class="ai-orb-ring" aria-hidden="true"></span>
+          <span class="ai-orb-wave" aria-hidden="true"></span>
+          <AppIcon name="mic" :size="20" class="ai-orb-icon" />
+        </button>
+      </div>
       <button
         class="ai-write"
         type="button"
@@ -99,9 +102,7 @@ let commandChain = Promise.resolve();
 let stableTimer = 0;
 
 function dictationLocale() {
-  const nav = String(typeof navigator !== 'undefined' ? navigator.language || '' : '').toLowerCase();
-  if (nav.startsWith('fr')) return 'fr';
-  return localeState.locale || 'en';
+  return 'en';
 }
 
 function foldSpeech(value) {
@@ -709,6 +710,41 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
+  padding-top: 30px;
+}
+
+.ai-record {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.ai-dict-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 1;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(28, 28, 30, 0.94);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.ai.listening .ai-dict-label,
+.ai.thinking .ai-dict-label,
+.ai.speaking .ai-dict-label {
+  color: var(--accent);
+  border-color: var(--accent-border);
 }
 
 .ai-write {

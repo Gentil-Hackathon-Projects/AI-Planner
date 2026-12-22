@@ -43,6 +43,7 @@
   "ui.ai.example.three.d": "Hiện chế độ 3D",
   "ui.ai.fallback": "Bộ lập kế hoạch nội bộ đang chạy. Thêm khóa Bedrock để dùng GPT-6 Luna.",
   "ui.ai.kicker": "Kiến trúc sư giọng nói",
+  "ui.ai.dict": "Đọc cho AI",
   "ui.ai.listen": "Bắt đầu đọc chính tả",
   "ui.ai.listening": "Đang nghe… hãy nói thay đổi, điều thích hoặc không thích.",
   "ui.ai.mic.denied": "Micro bị chặn. Hãy nhập lệnh.",

@@ -43,6 +43,7 @@
   "ui.ai.example.three.d": "3D 보기로 전환",
   "ui.ai.fallback": "로컬 플래너 사용 중. Bedrock 키를 넣으면 GPT-6 Luna를 사용합니다.",
   "ui.ai.kicker": "음성 건축가",
+  "ui.ai.dict": "AI에 받아쓰기",
   "ui.ai.listen": "받아쓰기 시작",
   "ui.ai.listening": "듣는 중… 변경, 선호, 싫은 점을 말하세요.",
   "ui.ai.mic.denied": "마이크가 차단되었습니다. 글로 입력하세요.",

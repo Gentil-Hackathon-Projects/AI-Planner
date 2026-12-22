@@ -33,7 +33,7 @@ export async function warmupTranscriber() {
 }
 
 export async function transcribeAudio(blob, locale, { live = true } = {}) {
-  const response = await fetch(`/api/ai/transcribe?locale=${encodeURIComponent(locale || 'fr')}&live=${live ? '1' : '0'}`, {
+  const response = await fetch(`/api/ai/transcribe?locale=${encodeURIComponent(locale || 'en')}&live=${live ? '1' : '0'}`, {
     method: 'POST',
     headers: { 'Content-Type': blob.type || 'audio/wav' },
     body: blob,

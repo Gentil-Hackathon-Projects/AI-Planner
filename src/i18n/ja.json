@@ -43,6 +43,7 @@
   "ui.ai.example.three.d": "3D表示にする",
   "ui.ai.fallback": "ローカル計画を使用中。Bedrock キーで GPT-6 Luna を使えます。",
   "ui.ai.kicker": "音声アーキテクト",
+  "ui.ai.dict": "AIに音声入力",
   "ui.ai.listen": "音声入力を開始",
   "ui.ai.listening": "聞いています…変更、好み、苦手な点を話してください。",
   "ui.ai.mic.denied": "マイクが拒否されました。文字で入力してください。",

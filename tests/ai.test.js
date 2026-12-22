@@ -193,11 +193,11 @@ test('local transcription defaults to Whisper small', () => {
 test('live dictation uses a faster Whisper model and short end silence', () => {
   const transcribe = fs.readFileSync(new URL('../server/transcribe.js', import.meta.url), 'utf8');
   const speech = fs.readFileSync(new URL('../src/ai/speech.js', import.meta.url), 'utf8');
-  assert.match(transcribe, /moonshine-tiny-fr-ONNX/);
-  assert.match(transcribe, /moonshine-tiny-ONNX/);
+  assert.match(transcribe, /WHISPER_LIVE_MODEL \|\| 'Xenova\/whisper-tiny.en'/);
+  assert.match(transcribe, /language: 'english'/);
   assert.match(speech, /END_SILENCE_MS = 260/);
   assert.match(speech, /SILENCE_MS = 280/);
-  assert.match(speech, /echoCancellation: false/);
+  assert.match(speech, /echoCancellation: true/);
 });
 
 test('local planner restyles a living room from a warm-atmosphere command', () => {

@@ -43,6 +43,7 @@
   "ui.ai.example.three.d": "Show the 3D view",
   "ui.ai.fallback": "Local planner active. Add AWS Bedrock keys to use GPT-6 Luna.",
   "ui.ai.kicker": "Voice architect",
+  "ui.ai.dict": "向 AI 口述",
   "ui.ai.listen": "Start dictation",
   "ui.ai.listening": "Listening… dictate a change, a like, or a dislike.",
   "ui.ai.mic.denied": "Microphone access was blocked. Type the instruction instead.",

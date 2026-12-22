@@ -43,6 +43,7 @@
   "ui.ai.example.three.d": "Tampilkan tampilan 3D",
   "ui.ai.fallback": "Perencana lokal aktif. Tambahkan kunci Bedrock untuk GPT-6 Luna.",
   "ui.ai.kicker": "Arsitek suara",
+  "ui.ai.dict": "Dikte ke AI",
   "ui.ai.listen": "Mulai dikte",
   "ui.ai.listening": "Mendengarkan… ucapkan perubahan, kesukaan, atau ketidaksukaan.",
   "ui.ai.mic.denied": "Mikrofon diblokir. Ketik perintahnya.",
